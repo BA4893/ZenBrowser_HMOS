@@ -21,10 +21,12 @@ import { GeckoViewBoot } from 'gecko';
 import { SavedSession, SavedTab, SessionStore } from '../service/SessionStore';
 import { ZenSidebar, ZEN_SIDEBAR_WIDTH } from '../components/ZenSidebar';
 import { GeckoSurface } from '../components/GeckoSurface';
+import { ZenPreviewPane } from '../components/ZenPreviewPane';
 import { BookmarksView } from '../views/BookmarksView';
 import { HistoryView } from '../views/HistoryView';
 import { DownloadsView } from '../views/DownloadsView';
 import { SettingsView } from '../views/SettingsView';
+import { ZenFeaturesView } from '../views/ZenFeaturesView';
 import { GeckoService } from '../service/GeckoService';
 import { SettingsRepository } from '../data/SettingsRepository';
 import { BrowserDatabase } from '../data/BrowserDatabase';
@@ -52,6 +54,7 @@ const PANEL_BOOKMARKS: string = 'bookmarks';
 const PANEL_HISTORY: string = 'history';
 const PANEL_DOWNLOADS: string = 'downloads';
 const PANEL_SETTINGS: string = 'settings';
+const PANEL_ZEN: string = 'zen';
 
 @Entry
 @Component
@@ -184,6 +187,9 @@ struct BrowserPage {
   @State private searchEngine: string = 'Bing';
   @State private dataActionStatus: string = '';
   @State private drmProbeStatus: string = '';
+  @State private zenPaneMode: string = 'none';
+  @State private zenPaneUrl: string = '';
+  @State private zenModsCss: string = '';
 
   @State private accountName: string = '';
   @State private engineLabel: string = 'Initializing native bridge…';
@@ -1062,6 +1068,7 @@ struct BrowserPage {
       this.popupWindowsEnabled = this.settings.isPopupWindowsEnabled();
       this.searchEngine = this.settings.getSearchEngine();
       this.compactMode = this.settings.isZenCompact();
+      this.zenModsCss = this.settings.getZenModsCss();
       this.uaMode = this.settings.getUserAgentMode();
       if (this.uaMode === 'harmony') {
         this.uaMode = 'standard';
@@ -1822,6 +1829,11 @@ struct BrowserPage {
       this.stopLoadWatchdog();
       this.refreshHistoryState();
       this.recordEngineHistory();
+      if (this.zenModsCss.length > 0) {
+        setTimeout(() => {
+          this.injectZenMods();
+        }, 250);
+      }
     }
   }
 
@@ -2610,8 +2622,10 @@ struct BrowserPage {
       const payload = await this.accountService.buildExport(this.database, this.settings, PROFILE_ID);
       const uri = await this.accountService.exportToFile(context, payload);
       this.statusMessage = uri.length > 0 ? `Exported to ${uri}` : 'Export canceled.';
+      this.dataActionStatus = uri.length > 0 ? 'Zen Sync snapshot exported.' : 'Export canceled.';
     } catch (error) {
       this.statusMessage = 'Export failed.';
+      this.dataActionStatus = 'Export failed.';
     }
   }
 
@@ -2624,9 +2638,81 @@ struct BrowserPage {
       const count = await this.accountService.importFromFile(context, this.database, PROFILE_ID);
       await this.refreshPanels();
       this.statusMessage = count > 0 ? `Imported ${count} records.` : 'Import canceled.';
+      this.dataActionStatus = count > 0 ? `Imported ${count} sync records.` : 'Import canceled.';
     } catch (error) {
       this.statusMessage = 'Import failed: invalid file format.';
+      this.dataActionStatus = 'Import failed: invalid file format.';
     }
+  }
+
+  private normalizeZenPaneUrl(input: string): string {
+    let target: string = input.trim();
+    if (target.length === 0) {
+      target = this.currentUrl;
+    }
+    if (target.length === 0 || target === 'about:newtab' || target === 'about:home') {
+      target = 'https://example.org/';
+    } else if (target.indexOf('://') < 0) {
+      target = 'https://' + target;
+    }
+    return target;
+  }
+
+  private openZenPane(mode: string, input: string): void {
+    this.zenPaneUrl = this.normalizeZenPaneUrl(input);
+    this.zenPaneMode = mode === 'glance' ? 'glance' : 'split';
+    this.activePanel = PANEL_NONE;
+    this.statusMessage = this.zenPaneMode === 'glance' ? 'Glance opened.' : 'Split View opened.';
+  }
+
+  private closeZenPane(): void {
+    this.zenPaneMode = 'none';
+    this.statusMessage = 'Zen side pane closed.';
+  }
+
+  private openZenPaneInTab(url: string): void {
+    this.zenPaneMode = 'none';
+    this.activePanel = PANEL_NONE;
+    this.openNewTabInWorkspace(this.activeWorkspaceId);
+    this.navigate(url);
+  }
+
+  private injectZenMods(): void {
+    const cssLiteral: string = JSON.stringify(this.zenModsCss);
+    let code: string = '';
+    if (this.zenModsCss.length > 0) {
+      code = "(function(){var e=document.getElementById('zen-user-mods');" +
+        "if(!e){e=document.createElement('style');e.id='zen-user-mods';" +
+        "(document.head||document.documentElement).appendChild(e);}" +
+        "e.textContent=" + cssLiteral + ";return 'zen-mods-applied';})()";
+    } else {
+      code = "(function(){var e=document.getElementById('zen-user-mods');if(e){e.remove();}return 'zen-mods-removed';})()";
+    }
+    try {
+      GeckoViewBoot.chromeJSCall('evalContent', JSON.stringify({ code: code }));
+    } catch (error) {
+      this.statusMessage = 'Could not apply Zen Mods to this page.';
+    }
+  }
+
+  private applyZenModsFromPanel(css: string): void {
+    this.zenModsCss = css.trim();
+    this.settings.setZenModsCss(this.zenModsCss);
+    this.injectZenMods();
+    this.statusMessage = this.zenModsCss.length > 0 ?
+      'Zen Mods applied to the active Gecko page.' : 'Zen Mods removed.';
+  }
+
+  private clearZenMods(): void {
+    this.zenModsCss = '';
+    this.settings.setZenModsCss('');
+    this.injectZenMods();
+    this.statusMessage = 'Zen Mods removed.';
+  }
+
+  private openExtensionStore(): void {
+    this.activePanel = PANEL_NONE;
+    this.navigate('https://addons.mozilla.org/firefox/');
   }
 
   @Builder
@@ -3038,6 +3124,23 @@ struct BrowserPage {
           .padding(24)
           .backgroundColor('#F2101014')
         }
+        if (this.zenPaneMode !== 'none' && !this.fullscreenUi) {
+          ZenPreviewPane({
+            url: this.zenPaneUrl,
+            mode: this.zenPaneMode,
+            title: this.zenPaneUrl,
+            onClose: () => {
+              this.closeZenPane();
+            },
+            onOpenInTab: (url: string) => {
+              this.openZenPaneInTab(url);
+            }
+          })
+            .width('48%')
+            .height('100%')
+            .position({ x: '51%', y: 0 })
+            .zIndex(30)
+        }
       }
       .width('100%')
       .onAreaChange((oldArea: Area, newArea: Area) => {
@@ -3253,6 +3356,43 @@ struct BrowserPage {
             },
             onRunDrmProbe: () => {
               this.runDrmCapabilityProbe();
+            }
+          })
+        }
+        .width('100%')
+        .height(360)
+        .backgroundColor('#12151C')
+        .borderRadius(16)
+        .border({ width: 1, color: '#1FFFFFFF' })
+        .margin({ top: 8 })
+      } else if (this.activePanel === PANEL_ZEN) {
+        Column() {
+          ZenFeaturesView({
+            currentUrl: this.currentUrl,
+            paneMode: this.zenPaneMode,
+            paneUrl: this.zenPaneUrl,
+            modCss: this.zenModsCss,
+            syncStatus: this.dataActionStatus,
+            onOpenPane: (mode: string, url: string) => {
+              this.openZenPane(mode, url);
+            },
+            onClosePane: () => {
+              this.closeZenPane();
+            },
+            onApplyMods: (css: string) => {
+              this.applyZenModsFromPanel(css);
+            },
+            onClearMods: () => {
+              this.clearZenMods();
+            },
+            onExportSync: () => {
+              this.exportData();
+            },
+            onImportSync: () => {
+              this.importData();
+            },
+            onOpenExtensionStore: () => {
+              this.openExtensionStore();
             }
           })
         }

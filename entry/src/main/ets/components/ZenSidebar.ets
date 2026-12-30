@@ -618,6 +618,7 @@ export struct ZenSidebar {
             this.panelItem($r('sys.symbol.bookmark'), 'Bookmarks', 'bookmarks')
             this.panelItem($r('sys.symbol.clock'), 'History', 'history')
             this.panelItem($r('sys.symbol.download'), 'Downloads', 'downloads')
+            this.panelItem($r('sys.symbol.star'), 'Zen features', 'zen')
             this.panelItem($r('sys.symbol.gearshape'), 'Settings', 'settings')
             Blank()
             this.footerAction($r('sys.symbol.magnifyingglass'),

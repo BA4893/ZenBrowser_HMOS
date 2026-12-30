@@ -1,11 +1,11 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.40`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.41`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
-- **Verified:** a clean unsigned build of 0.1.40 (English UI, F11 fullscreen, pinch zoom
+- **Verified:** a clean unsigned build of 0.1.41 (English UI, F11 fullscreen, pinch zoom
   for touchscreen and touchpad, touchpad scrolling, multi-touch gesture routing, and
   HarmonyOS Symbol chrome icons, and the live transparent glass/motion UI) succeeds; ArkTS and
   the native bridge compile without errors; artifact
@@ -13,7 +13,7 @@ Target: Zen Browser for HarmonyOS, version `0.1.40`, bundle `com.appfactory.zenb
   F11, axis-overlay, pinch-bridge, and preference code. CodeLinter reports 0 errors.
 - **Observed on device (previous build):** the user supplied a screenshot of the 0.1.0
   build running on a HarmonyOS PC (start page, sidebar, toolbar, and tab list visible).
-  That build had a Chinese interface. No device run of 0.1.1 through 0.1.40 has been
+  That build had a Chinese interface. No device run of 0.1.1 through 0.1.41 has been
   recorded.
 - **Changed in 0.1.4:** the touchpad/wheel axis handler moved from the XComponent itself
   to a transparent, hit-test-transparent ArkUI overlay. Huawei documents that an
@@ -218,7 +218,10 @@ Target: Zen Browser for HarmonyOS, version `0.1.40`, bundle `com.appfactory.zenb
 - **Changed in 0.1.40:** adds Settings DRM capability probe for HarmonyOS DRM Kit
   (`getMediaKeySystems`, Widevine/WisePlay support) and Gecko EME support. See
   the section below.
-- **Not verified for 0.1.40:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.41:** Zen features MVP — right-hand ArkWeb Split View/Glance
+  pane, persistent CSS Zen Mods, local Sync snapshot buttons and AMO entry. See
+  the section below.
+- **Not verified for 0.1.41:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -254,7 +257,7 @@ user (credentials are outside the workspace and were not readable from the DSHM 
 sandbox). That configuration was **not modified and is not included in any source or
 binary archive produced here**.
 
-To build and inspect the 0.1.40 changes, a copy of the project was made with
+To build and inspect the 0.1.41 changes, a copy of the project was made with
 `signingConfigs` cleared; it was then built with the ohpm/hvigor steps below. The
 resulting HAP/HSP are unsigned. The complete source archive in `dist/` is built from the
 same source and also carries an empty `signingConfigs`.
@@ -262,7 +265,7 @@ same source and also carries an empty `signingConfigs`.
 ## Commands actually run
 
 ```bash
-# In the sanitized copy (same source as the 0.1.40 tree); ohpm dependencies were
+# In the sanitized copy (same source as the 0.1.41 tree); ohpm dependencies were
 # already present from the earlier ohpm install, and build outputs/caches were
 # cleared before this build:
 
@@ -277,7 +280,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-Result: `BUILD SUCCESSFUL in 31 s 147 ms`; 71 tasks total, 71 executed, 0 up-to-date,
+Result: `BUILD SUCCESSFUL in 23 s 119 ms`; 71 tasks total, 71 executed, 0 up-to-date,
 0 failed. The build log contains the usual ArkTS warnings (API availability / deprecation)
 and `WARN: No signingConfig found for product default`.
 
@@ -285,10 +288,10 @@ and `WARN: No signingConfig found for product default`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,135,960 | `7ba15606917e65ba90fb4f086944d200c7a2035424729d524c790cedadc1d2eb` |
-| `gecko-default-unsigned.hsp` | 295,641,529 | `050b5ff2ddac8dcb7a499d8bc787f6e79bfc7760de34dcc3abea3b7c8f6af426` |
+| `entry-default-unsigned.hap` | 5,214,003 | `39b6da88817716e31790f5b76363f7ca4d26130cfc25312b67eda25a8260232e` |
+| `gecko-default-unsigned.hsp` | 295,641,529 | `9c5658eb03e6d23a0a2af8ed4010095645ac690aa27d34e43e9f41a41282281b` |
 
-- HAP app metadata: `versionName` `0.1.40`, `versionCode` `140`, bundle
+- HAP app metadata: `versionName` `0.1.41`, `versionCode` `141`, bundle
   `com.appfactory.zenbrowser`.
 - HAP is about 4.7 MiB; HSP is about 282 MiB.
 - Because no signing material was available in the sanitized copy, both outputs carry
@@ -2092,6 +2095,51 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Zen features frontend MVP (0.1.41)
+
+The sidebar footer now has a star **Zen features** item (panel `zen`). Its
+`ZenFeaturesView` contains four functional front-end slices; they do not claim
+desktop Zen parity.
+
+- **Split View / Glance:** `ZenPreviewPane.ets` is an ArkWeb `Web` preview
+  pane (with its own `WebviewController`) placed over the right 48% of the
+  active content Stack while the left Gecko XComponent stays live. The panel
+  takes a URL (defaults to the active URL), opens it as `split` or `glance`,
+  and tracks `zenPaneMode`, `zenPaneUrl`. The pane has **Open in tab** (closes
+  the pane, opens a Gecko workspace tab, navigates it) and close controls.
+  Single-process Gecko still has one surface; this is a side-by-side browser
+  pane using ArkWeb, not two Gecko browsers.
+- **Zen Mods:** a custom CSS editor persists `browser.zen.modsCss` in
+  `SettingsRepository` (also included in the settings export snapshot). Apply
+  injects a `<style id="zen-user-mods">` into the active Gecko page through
+  `GeckoViewBoot.chromeJSCall('evalContent', ...)`. Page-load completion
+  re-applies the saved CSS after 250 ms; Remove deletes the style node.
+  The CSS applies to Gecko content, not the ArkWeb preview pane.
+- **Sync:** the panel exposes the existing local account snapshot
+  export/import (`accountService.buildExport/importFromFile`) with a feedback
+  line. This is a local file backup of settings/bookmarks/history/workspaces,
+  not Firefox Account cloud sync and not cross-device replication.
+- **Extension store:** the button navigates the active Gecko tab to
+  `https://addons.mozilla.org/firefox/`. The OHOS embedder does not expose a
+  desktop WebExtension installer, so the store page is reachable but actual
+  WebExtension installation remains unverified/unsupported.
+
+Verification: clean build `BUILD SUCCESSFUL in 23 s 119 ms`; 71/71 tasks;
+CodeLinter exit 0 with `Defects: 18; Errors: 0; Warns: 18; Suggestions: 0`.
+HAP 0.1.41 / 141; compiled ArkTS contains `ZenFeaturesView`,
+`ZenPreviewPane`, `Open Split View`, `zen-user-mods`, `Zen Sync` and the AMO
+address. HAP 5,214,003 bytes, SHA-256
+`39b6da88817716e31790f5b76363f7ca4d26130cfc25312b67eda25a8260232e`. HSP
+295,641,529 bytes, SHA-256
+`9c5658eb03e6d23a0a2af8ed4010095645ac690aa27d34e43e9f41a41282281b`; omni.ja
+unchanged.
+
+**Not device-verified:** ArkWeb child Web view rendering/input inside the
+content Stack, the right-hand pane layering over the Gecko surface, reapplying
+custom CSS on page navigation, `evalContent` behavior while a split pane is
+open, snapshot picker round-trip of the new key, and AMO compatibility. Data
+format/schema reset was not exercised. No hdc/Computer Use connection exists.
+
 ## DRM capability probe (0.1.40)
 
 This is a diagnostic-only release made before any Gecko/DRM Kit bridge work.
@@ -2230,7 +2278,7 @@ Not device-verified (carried from 0.1.2):
 
 HAP (`entry-default-unsigned.hap`) contains:
 
-- `module.json` with version 0.1.40 (versionCode 140);
+- `module.json` with version 0.1.41 (versionCode 141);
 - `ets/modules.abc` (compiled ArkTS), including the English UI, F11 handling, the
   transparent overlay's axis and touchscreen-pinch handlers, touchpad scroll handling,
   the native pinch bridge call, the zoom-permission prefs, and the `SymbolGlyph`
@@ -2285,9 +2333,9 @@ performance/style suggestions in Fenwing-derived code and the Zen sidebar
 
 ## Not verified, and why
 
-1. **Install/launch of 0.1.40:** no usable hdc shell is available from this environment
+1. **Install/launch of 0.1.41:** no usable hdc shell is available from this environment
    (`hdc shell` returned `ECONNREFUSED`), Computer Use permissions were denied, and the
-   user's signing material is outside the readable path scope. The 0.1.40 build has
+   user's signing material is outside the readable path scope. The 0.1.41 build has
    therefore not been signed, installed, or visually rechecked.
 2. **Live window transparency and `backdropBlur` glass:** whether the transparent main
    window actually shows the desktop through the gutters and chrome after
@@ -2332,9 +2380,9 @@ performance/style suggestions in Fenwing-derived code and the Zen sidebar
    underlying browser shell, engine rendering, and start page were working.
 12. **Automated tests:** ohosTest was not run and no new device tests were added.
 
-## Suggested device acceptance checklist (after signing the 0.1.40 packages)
+## Suggested device acceptance checklist (after signing the 0.1.41 packages)
 
-- [ ] Install the signed 0.1.40 HAP + HSP with the same signature. After clicking
+- [ ] Install the signed 0.1.41 HAP + HSP with the same signature. After clicking
       Continue with Google in the SoundCloud sign-in iframe, the Sign in dialog
       must now show the **mobile Google account UI** (not a blank white pane). The
       about:blank first popup must get navigated by __arkpopupnav__ to the
@@ -2389,6 +2437,10 @@ performance/style suggestions in Fenwing-derived code and the Zen sidebar
       inline block: DRM Kit plugin names/UUIDs, Widevine and WisePlay support
       booleans, the Widevine query error (if any), and the Gecko EME result.
       This is the input for deciding whether to build the DRM Kit bridge.
+- [ ] Open the sidebar star **Zen features**: enter a URL, test Split View and
+      Glance in the right-hand pane, verify the left Gecko page still scrolls,
+      then use Open in tab. Apply a CSS mod and reload to check re-application;
+      export/import a local snapshot; open AMO in the active tab.
       Check hilog tag `ZenLogin`: `login page url length`, `page begin host`,
       `page end host`, and any load error. If it is still white, determine
       whether the iframe hook ran (look for `__arkpopup__` vs `__popup__`) and

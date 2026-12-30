@@ -1,17 +1,17 @@
 # 验证记录
 
 日期：2026-12-26（UTC，Europe/London 会话时区）
-目标：Zen Browser for HarmonyOS，版本 `0.1.40`，bundle `com.appfactory.zenbrowser`。
+目标：Zen Browser for HarmonyOS，版本 `0.1.41`，bundle `com.appfactory.zenbrowser`。
 
 ## 结论
 
-- **已验证**：0.1.40（英文界面、F11 全屏、触屏和触控板捏合缩放、触控板滚动、
+- **已验证**：0.1.41（英文界面、F11 全屏、触屏和触控板捏合缩放、触控板滚动、
   多点触控手势路由、HarmonyOS Symbol 界面图标、实时透明玻璃/动效界面以及透明沉浸式系统栏）从未签名副本干净构建成功；
   ArkTS 与 native 桥编译无错误；产物内容
   和版本元数据已检查；编译产物中包含 F11、轴事件层、捏合桥与缩放权限 pref 代码。
   CodeLinter 0 个错误。
 - **已有真机记录（上一版本）**：用户提供了 0.1.0 在 HarmonyOS PC 上运行的截图
-  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.40
+  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.41
   的真机运行记录。
 - **0.1.4 的改动**：触控板/滚轮轴事件的处理位置从 XComponent 本身移到透明、
   命中测试透明的 ArkUI 浮层。华为文档说明，带 `libraryname` 的 XComponent 的 JS 通用
@@ -173,7 +173,9 @@
   不再要求 event.type === Down（第二指可能被报告为 Move）。详见专节。
 - **0.1.40 的改动**：设置页增加 HarmonyOS DRM Kit 能力探测
   （`getMediaKeySystems`、Widevine/WisePlay 支持）及 Gecko EME 查询。详见专节。
-- **0.1.40 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
+- **0.1.41 的改动**：Zen 功能 MVP — 右侧 ArkWeb Split View/Glance、持久化 CSS
+  Zen Mods、本地 Sync 快照按钮和 AMO 入口。详见专节。
+- **0.1.41 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
   签名材料，因此本次验证产物是未签名包。浮层能否收到裸双指触摸、触屏和触控板的合成
   APZ 捏合是否正常、C 路径也生效时是否重复缩放、浮层指针穿透、F11 窗口行为以及已有
   数据迁移尤其需要真机确认；另外，`sys.symbol.*` 在真机上能否正确解析和呈现预期
@@ -203,14 +205,14 @@
 当前工作区包含用户通过 DevEco 生成的自动签名配置（证书材料在工作区之外，DSHM 构建沙箱
 无法读取）。该配置**未被修改，也未进入本次生成的任何源码包或二进制包**。
 
-为了构建和检查 0.1.40 改动，验证使用了清空 `signingConfigs` 的工程副本，并按以下
+为了构建和检查 0.1.41 改动，验证使用了清空 `signingConfigs` 的工程副本，并按以下
 hvigor 步骤干净构建。由此得到的 HAP/HSP 是 unsigned 的。`dist/` 中的完整源码包来自
 同一份源码，`signingConfigs` 同样为空。
 
 ## 实际执行的命令
 
 ```bash
-# 在清空签名、清理构建产物和缓存的验证副本中运行（源码与 0.1.40 工作树一致）；
+# 在清空签名、清理构建产物和缓存的验证副本中运行（源码与 0.1.41 工作树一致）；
 # ohpm 依赖此前已在该副本安装：
 
 # 仅本机环境说明：本次会话中的 CLI Node、cmake、ninja 需要 SDK libc++_shared.so，
@@ -223,7 +225,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-结果：`BUILD SUCCESSFUL in 31 s 147 ms`；共 71 个任务，71 个执行，0 个 up-to-date，
+结果：`BUILD SUCCESSFUL in 23 s 119 ms`；共 71 个任务，71 个执行，0 个 up-to-date，
 0 个失败。构建日志包含常规的 ArkTS 警告（API 可用性、弃用等）以及
 `WARN: No signingConfig found for product default`。
 
@@ -231,10 +233,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 
 | 产物 | 字节数 | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,135,960 | `7ba15606917e65ba90fb4f086944d200c7a2035424729d524c790cedadc1d2eb` |
-| `gecko-default-unsigned.hsp` | 295,641,529 | `050b5ff2ddac8dcb7a499d8bc787f6e79bfc7760de34dcc3abea3b7c8f6af426` |
+| `entry-default-unsigned.hap` | 5,214,003 | `39b6da88817716e31790f5b76363f7ca4d26130cfc25312b67eda25a8260232e` |
+| `gecko-default-unsigned.hsp` | 295,641,529 | `9c5658eb03e6d23a0a2af8ed4010095645ac690aa27d34e43e9f41a41282281b` |
 
-- HAP 应用元数据：`versionName` 为 `0.1.40`，`versionCode` 为 `140`，bundle 为
+- HAP 应用元数据：`versionName` 为 `0.1.41`，`versionCode` 为 `141`，bundle 为
   `com.appfactory.zenbrowser`。
 - HAP 约 4.7 MiB；HSP 约 282 MiB。
 - 因为验证副本中没有签名材料，两个产物都带 `-unsigned` 后缀，安装前必须签名。
@@ -1652,6 +1654,42 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## Zen 功能前端 MVP（0.1.41）
+
+侧栏底部新增星标 **Zen features** 项（panel `zen`），`ZenFeaturesView` 提供四个
+可用的前端切片，但不声称与桌面 Zen 等价：
+
+- **Split View / Glance**：`ZenPreviewPane.ets` 是带独立 `WebviewController` 的
+  ArkWeb `Web` 预览窗格，位于活动内容 Stack 右侧 48%，左侧 Gecko XComponent 保持交互。
+  面板可输入 URL（默认当前 URL），以 `split` 或 `glance` 打开，BrowserPage 跟踪
+  `zenPaneMode`/`zenPaneUrl`。窗格的 **Open in tab** 会关闭窗格、在 Gecko 工作区新建
+  标签并导航；另有关闭按钮。单进程 Gecko 仍只有一个 surface，因此这是 ArkWeb 侧栏
+  并列窗格，不是两个 Gecko 浏览器。
+- **Zen Mods**：自定义 CSS 编辑器，以 `browser.zen.modsCss` 持久化到
+  `SettingsRepository`，并纳入设置导出快照。Apply 通过
+  `GeckoViewBoot.chromeJSCall('evalContent', ...)` 向当前 Gecko 页面注入
+  `<style id="zen-user-mods">`；页面加载完成后 250ms 自动重应用。Remove 删除该节点。
+  CSS 只作用于 Gecko 页面，不作用于 ArkWeb 预览窗格。
+- **Sync**：面板复用现有本地账号快照导出/导入
+  （`accountService.buildExport/importFromFile`）并显示反馈。不是 Firefox Account
+  云同步，也不是跨设备复制。
+- **Extension store**：按钮在当前 Gecko 标签打开
+  `https://addons.mozilla.org/firefox/`。OHOS 嵌合层未暴露桌面 WebExtension 安装器，
+  所以商店页面可访问，但实际安装支持仍未验证/不可用。
+
+验证：干净构建 `BUILD SUCCESSFUL in 23 s 119 ms`；71/71 任务；CodeLinter 退出码 0，
+`Defects: 18; Errors: 0; Warns: 18; Suggestions: 0`。HAP 0.1.41 / 141；编译后的
+ArkTS 含 `ZenFeaturesView`、`ZenPreviewPane`、`Open Split View`、`zen-user-mods`、
+`Zen Sync` 与 AMO 地址。HAP 5,214,003 字节，SHA-256
+`39b6da88817716e31790f5b76363f7ca4d26130cfc25312b67eda25a8260232e`。HSP
+295,641,529 字节，SHA-256
+`9c5658eb03e6d23a0a2af8ed4010095645ac690aa27d34e43e9f41a41282281b`；omni.ja 不变。
+
+**尚未真机验证**：ArkWeb 子 Web 在内容 Stack 中的渲染/输入、右侧窗格覆盖 Gecko
+surface 的层级、导航后重应用自定义 CSS、打开 side pane 时 `evalContent` 的行为、
+新增 key 的快照选择器 round-trip、AMO 兼容性；数据格式/schema 重置未测试。无 hdc /
+Computer Use 连接。
+
 ## DRM 能力探测（0.1.40）
 
 这是只做诊断、尚未开始 Gecko/DRM Kit bridge 的版本。设置页底部（**Open Gecko
@@ -1766,7 +1804,7 @@ diagnostics** 下方）新增 **Run DRM capability probe** 按钮，结果在多
 
 HAP（`entry-default-unsigned.hap`）包含：
 
-- `module.json`，版本 0.1.40（versionCode 140）；
+- `module.json`，版本 0.1.41（versionCode 141）；
 - `ets/modules.abc`（ArkTS 编译产物，包含英文界面、F11 处理、透明轴事件层、触控板
   滚动、浮层触屏捏合处理、捏合桥调用、缩放权限 pref，以及图标使用的 `SymbolGlyph`
   系统资源引用、`setWindowLayoutFullScreen`、`setWindowSystemBarProperties`、
@@ -1813,8 +1851,8 @@ Fenwing 来源代码和 Zen 边栏中的性能/风格建议（循环内读取状
 
 ## 未验证项与原因
 
-1. **0.1.40 的安装/启动**：当前环境没有可用的 hdc shell（`hdc shell` 返回
-   `ECONNREFUSED`），电脑控制权限被拒绝，用户签名材料又在可读范围之外。因此 0.1.40
+1. **0.1.41 的安装/启动**：当前环境没有可用的 hdc shell（`hdc shell` 返回
+   `ECONNREFUSED`），电脑控制权限被拒绝，用户签名材料又在可读范围之外。因此 0.1.41
    构建尚未签名、安装或重新截图确认。
 2. **实时窗口透明与 `backdropBlur` 磨砂**：透明主窗口在
    `setWindowBackgroundColor('#00000000')` 与 `setWindowContainerColor` 之后是否
@@ -1848,9 +1886,9 @@ Fenwing 来源代码和 Zen 边栏中的性能/风格建议（循环内读取状
    起始页可以工作。
 12. **自动化测试**：未运行 ohosTest，也没有新增设备测试。
 
-## 建议的真机验收清单（签名 0.1.40 产物后）
+## 建议的真机验收清单（签名 0.1.41 产物后）
 
-- [ ] 使用同一签名安装 0.1.40 的 HAP + HSP。在 SoundCloud 登录 iframe 中点击
+- [ ] 使用同一签名安装 0.1.41 的 HAP + HSP。在 SoundCloud 登录 iframe 中点击
       Continue with Google 后，Sign in 对话框应显示**移动 Google 账号 UI**（不能空白）。
       先出现 about:blank 的弹窗随后应通过 __arkpopupnav__ 导航到 SoundCloud 生成的
       accounts.google.com OAuth URL。
@@ -1890,6 +1928,9 @@ Fenwing 来源代码和 Zen 边栏中的性能/风格建议（循环内读取状
 - [ ] 打开设置按 **Run DRM capability probe**，回报整块内容：DRM Kit 插件名称/UUID、
       Widevine 与 WisePlay 支持布尔值、Widevine query error（如有）和 Gecko EME 结果。
       这是决定是否做 DRM Kit bridge 的输入。
+- [ ] 打开侧栏星标 **Zen features**：输入 URL 测试右侧 Split View 与 Glance，确认左侧
+      Gecko 页面仍可滚动，再使用 Open in tab；应用 CSS Zen Mod 并刷新确认重应用；导出/
+      导入本地快照；在当前标签打开 AMO。
       查看 hilog tag `ZenLogin`：`login page url length`、`page begin host`、
       `page end host` 及任何 load error。若仍白屏，确认 iframe 钩子是否运行
       （出现 `__arkpopup__` 还是 `__popup__`），以及对话框收到的 URL 是否为 Google 账号地址。

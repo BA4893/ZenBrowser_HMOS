@@ -23,6 +23,7 @@ export class SettingsKeys {
   static readonly ENGINE_LOG_LEVEL: string = 'browser.engine.logLevel';
   static readonly USER_AGENT: string = 'browser.general.userAgent';
   static readonly ZEN_COMPACT: string = 'browser.zen.compactMode';
+  static readonly ZEN_MODS_CSS: string = 'browser.zen.modsCss';
   static readonly POPUP_WINDOWS: string = 'browser.content.popupWindows';
 }
 
@@ -83,6 +84,16 @@ export class SettingsRepository {
   async setZenCompact(enabled: boolean): Promise<void> {
     const store = this.requireStore();
     store.putSync(SettingsKeys.ZEN_COMPACT, enabled);
+    await store.flush();
+  }
+
+  getZenModsCss(): string {
+    return this.requireStore().getSync(SettingsKeys.ZEN_MODS_CSS, '') as string;
+  }
+
+  async setZenModsCss(css: string): Promise<void> {
+    const store = this.requireStore();
+    store.putSync(SettingsKeys.ZEN_MODS_CSS, css);
     await store.flush();
   }
 
@@ -191,9 +202,10 @@ export class SettingsRepository {
       SettingsKeys.DOWNLOAD_DIR,
       SettingsKeys.ENGINE_LOG_LEVEL,
       SettingsKeys.ZEN_COMPACT,
-      SettingsKeys.POPUP_WINDOWS
+      SettingsKeys.POPUP_WINDOWS,
+      SettingsKeys.ZEN_MODS_CSS
     ];
-    const defaults: Array<preferences.ValueType> = ['Bing', 'about:home', true, true, true, false, 'dark', '', 'info', false, true];
+    const defaults: Array<preferences.ValueType> = ['Bing', 'about:home', true, true, true, false, 'dark', '', 'info', false, true, ''];
     for (let index = 0; index < keys.length; index++) {
       const entry = new SettingEntry();
       entry.key = keys[index];
