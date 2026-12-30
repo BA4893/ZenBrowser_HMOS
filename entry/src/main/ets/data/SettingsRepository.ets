@@ -19,6 +19,7 @@ export class SettingsKeys {
   static readonly DO_NOT_TRACK: string = 'browser.privacy.doNotTrack';
   static readonly DEFAULT_PRIVATE: string = 'browser.privacy.defaultPrivate';
   static readonly THEME: string = 'browser.appearance.theme';
+  static readonly ACCENT: string = 'browser.appearance.accent';
   static readonly DOWNLOAD_DIR: string = 'browser.download.directory';
   static readonly ENGINE_LOG_LEVEL: string = 'browser.engine.logLevel';
   static readonly USER_AGENT: string = 'browser.general.userAgent';
@@ -167,6 +168,16 @@ export class SettingsRepository {
     return this.requireStore().getSync(SettingsKeys.THEME, 'dark') as string;
   }
 
+  getAccentColor(): string {
+    return this.requireStore().getSync(SettingsKeys.ACCENT, '#E7C59A') as string;
+  }
+
+  async setAccentColor(value: string): Promise<void> {
+    const store = this.requireStore();
+    store.putSync(SettingsKeys.ACCENT, value);
+    await store.flush();
+  }
+
   async setTheme(value: string): Promise<void> {
     const store = this.requireStore();
     store.putSync(SettingsKeys.THEME, value);
@@ -203,9 +214,10 @@ export class SettingsRepository {
       SettingsKeys.ENGINE_LOG_LEVEL,
       SettingsKeys.ZEN_COMPACT,
       SettingsKeys.POPUP_WINDOWS,
-      SettingsKeys.ZEN_MODS_CSS
+      SettingsKeys.ZEN_MODS_CSS,
+      SettingsKeys.ACCENT
     ];
-    const defaults: Array<preferences.ValueType> = ['Bing', 'about:home', true, true, true, false, 'dark', '', 'info', false, true, ''];
+    const defaults: Array<preferences.ValueType> = ['Bing', 'about:home', true, true, true, false, 'dark', '', 'info', false, true, '', '#E7C59A'];
     for (let index = 0; index < keys.length; index++) {
       const entry = new SettingEntry();
       entry.key = keys[index];

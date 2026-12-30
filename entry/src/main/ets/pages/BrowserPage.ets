@@ -190,6 +190,8 @@ struct BrowserPage {
   @State private zenPaneMode: string = 'none';
   @State private zenPaneUrl: string = '';
   @State private zenModsCss: string = '';
+  @State private themeMode: string = 'dark';
+  @State private accentColor: string = '#E7C59A';
 
   @State private accountName: string = '';
   @State private engineLabel: string = 'Initializing native bridge…';
@@ -1069,6 +1071,8 @@ struct BrowserPage {
       this.searchEngine = this.settings.getSearchEngine();
       this.compactMode = this.settings.isZenCompact();
       this.zenModsCss = this.settings.getZenModsCss();
+      this.themeMode = this.settings.getTheme() === 'light' ? 'light' : 'dark';
+      this.accentColor = this.settings.getAccentColor();
       this.uaMode = this.settings.getUserAgentMode();
       if (this.uaMode === 'harmony') {
         this.uaMode = 'standard';
@@ -2715,6 +2719,55 @@ struct BrowserPage {
     this.navigate('https://addons.mozilla.org/firefox/');
   }
 
+  private normalizeAccentColor(value: string): string {
+    let candidate: string = value.trim().toUpperCase();
+    if (candidate.length > 0 && !candidate.startsWith('#')) {
+      candidate = '#' + candidate;
+    }
+    if (candidate.length !== 7 || !candidate.startsWith('#')) {
+      return '';
+    }
+    for (let index = 1; index < 7; index++) {
+      if ('0123456789ABCDEF'.indexOf(candidate.charAt(index)) < 0) {
+        return '';
+      }
+    }
+    return candidate;
+  }
+
+  private hexByte(value: number): string {
+    const byte: string = Math.max(0, Math.min(255, value)).toString(16).toUpperCase();
+    return byte.length < 2 ? '0' + byte : byte;
+  }
+
+  private invertHexColor(value: string): string {
+    const red: number = 255 - parseInt(value.substring(1, 3), 16);
+    const green: number = 255 - parseInt(value.substring(3, 5), 16);
+    const blue: number = 255 - parseInt(value.substring(5, 7), 16);
+    return '#' + this.hexByte(red) + this.hexByte(green) + this.hexByte(blue);
+  }
+
+  private sidebarAccentColor(): string {
+    return this.themeMode === 'light' ? this.invertHexColor(this.accentColor) : this.accentColor;
+  }
+
+  private setThemeMode(mode: string): void {
+    this.themeMode = mode === 'light' ? 'light' : 'dark';
+    this.settings.setTheme(this.themeMode);
+    this.statusMessage = this.themeMode === 'light' ? 'Light theme enabled.' : 'Dark theme enabled.';
+  }
+
+  private setAccentColor(value: string): void {
+    const normalized: string = this.normalizeAccentColor(value);
+    if (normalized.length === 0) {
+      this.statusMessage = 'Accent color must be a hex value such as #E7C59A.';
+      return;
+    }
+    this.accentColor = normalized;
+    this.settings.setAccentColor(normalized);
+    this.statusMessage = `Accent color set to ${normalized}.`;
+  }
+
   @Builder
   panelButton(label: string, panel: string) {
     Button(label)
@@ -3149,9 +3202,9 @@ struct BrowserPage {
       })
       .layoutWeight(1)
       .margin({ top: (!this.fullscreenUi && !this.compactMode) ? 8 : 0 })
-      .backgroundColor('#101319')
+      .backgroundColor((this.themeMode === 'light' ? '#EEEAE0' : '#101319'))
       .borderRadius(this.fullscreenUi ? 0 : 18)
-      .border({ width: this.fullscreenUi ? 0 : 1, color: '#1FFFFFFF' })
+      .border({ width: this.fullscreenUi ? 0 : 1, color: this.themeMode === 'light' ? this.accentColor : '#1FFFFFFF' })
       .clip(true)
 
       if (this.findVisible && !this.fullscreenUi && !this.compactMode) {
@@ -3237,6 +3290,7 @@ struct BrowserPage {
         }
         .width('100%')
         .height(300)
+        .invert(this.themeMode === 'light' ? 1 : 0)
         .backgroundColor('#12151C')
         .borderRadius(16)
         .border({ width: 1, color: '#1FFFFFFF' })
@@ -3259,6 +3313,7 @@ struct BrowserPage {
         }
         .width('100%')
         .height(300)
+        .invert(this.themeMode === 'light' ? 1 : 0)
         .backgroundColor('#12151C')
         .borderRadius(16)
         .border({ width: 1, color: '#1FFFFFFF' })
@@ -3290,6 +3345,7 @@ struct BrowserPage {
         }
         .width('100%')
         .height(300)
+        .invert(this.themeMode === 'light' ? 1 : 0)
         .backgroundColor('#12151C')
         .borderRadius(16)
         .border({ width: 1, color: '#1FFFFFFF' })
@@ -3308,6 +3364,8 @@ struct BrowserPage {
             uaMode: this.uaMode,
             dataActionStatus: this.dataActionStatus,
             drmProbeStatus: this.drmProbeStatus,
+            themeMode: this.themeMode,
+            accentColor: this.accentColor,
             onToggleJavascript: (enabled: boolean) => {
               this.javascriptEnabled = enabled;
               this.settings.setJavascriptEnabled(enabled);
@@ -3356,11 +3414,18 @@ struct BrowserPage {
             },
             onRunDrmProbe: () => {
               this.runDrmCapabilityProbe();
+            },
+            onThemeChange: (mode: string) => {
+              this.setThemeMode(mode);
+            },
+            onAccentChange: (value: string) => {
+              this.setAccentColor(value);
             }
           })
         }
         .width('100%')
         .height(360)
+        .invert(this.themeMode === 'light' ? 1 : 0)
         .backgroundColor('#12151C')
         .borderRadius(16)
         .border({ width: 1, color: '#1FFFFFFF' })
@@ -3398,6 +3463,7 @@ struct BrowserPage {
         }
         .width('100%')
         .height(360)
+        .invert(this.themeMode === 'light' ? 1 : 0)
         .backgroundColor('#12151C')
         .borderRadius(16)
         .border({ width: 1, color: '#1FFFFFFF' })
@@ -3459,6 +3525,7 @@ struct BrowserPage {
             loading: this.loading,
             findVisible: this.findVisible,
             zoomLevel: this.zoomLevel,
+            accentColor: this.sidebarAccentColor(),
             onNavigate: (input: string) => {
               this.showSuggestions = false;
               this.navigate(input);
@@ -3527,6 +3594,8 @@ struct BrowserPage {
         }
         .width(ZEN_SIDEBAR_WIDTH)
         .height('100%')
+        .backgroundColor(this.themeMode === 'light' ? '#0A0D14' : Color.Transparent)
+        .invert(this.themeMode === 'light' ? 1 : 0)
         .transition(TransitionEffect.OPACITY.animation({ duration: 220, curve: Curve.EaseOut })
           .combine(TransitionEffect.translate({ x: -24 }).animation({ duration: 220, curve: Curve.EaseOut })))
       }

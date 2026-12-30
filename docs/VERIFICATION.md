@@ -1,11 +1,11 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.41`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.42`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
-- **Verified:** a clean unsigned build of 0.1.41 (English UI, F11 fullscreen, pinch zoom
+- **Verified:** a clean unsigned build of 0.1.42 (English UI, F11 fullscreen, pinch zoom
   for touchscreen and touchpad, touchpad scrolling, multi-touch gesture routing, and
   HarmonyOS Symbol chrome icons, and the live transparent glass/motion UI) succeeds; ArkTS and
   the native bridge compile without errors; artifact
@@ -13,7 +13,7 @@ Target: Zen Browser for HarmonyOS, version `0.1.41`, bundle `com.appfactory.zenb
   F11, axis-overlay, pinch-bridge, and preference code. CodeLinter reports 0 errors.
 - **Observed on device (previous build):** the user supplied a screenshot of the 0.1.0
   build running on a HarmonyOS PC (start page, sidebar, toolbar, and tab list visible).
-  That build had a Chinese interface. No device run of 0.1.1 through 0.1.41 has been
+  That build had a Chinese interface. No device run of 0.1.1 through 0.1.42 has been
   recorded.
 - **Changed in 0.1.4:** the touchpad/wheel axis handler moved from the XComponent itself
   to a transparent, hit-test-transparent ArkUI overlay. Huawei documents that an
@@ -221,7 +221,9 @@ Target: Zen Browser for HarmonyOS, version `0.1.41`, bundle `com.appfactory.zenb
 - **Changed in 0.1.41:** Zen features MVP — right-hand ArkWeb Split View/Glance
   pane, persistent CSS Zen Mods, local Sync snapshot buttons and AMO entry. See
   the section below.
-- **Not verified for 0.1.41:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.42:** Settings → Appearance Dark/Light switch and custom accent color;
+  light rendering for sidebar/toolbars, data panels and main surface. See section below.
+- **Not verified for 0.1.42:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -257,7 +259,7 @@ user (credentials are outside the workspace and were not readable from the DSHM 
 sandbox). That configuration was **not modified and is not included in any source or
 binary archive produced here**.
 
-To build and inspect the 0.1.41 changes, a copy of the project was made with
+To build and inspect the 0.1.42 changes, a copy of the project was made with
 `signingConfigs` cleared; it was then built with the ohpm/hvigor steps below. The
 resulting HAP/HSP are unsigned. The complete source archive in `dist/` is built from the
 same source and also carries an empty `signingConfigs`.
@@ -265,7 +267,7 @@ same source and also carries an empty `signingConfigs`.
 ## Commands actually run
 
 ```bash
-# In the sanitized copy (same source as the 0.1.41 tree); ohpm dependencies were
+# In the sanitized copy (same source as the 0.1.42 tree); ohpm dependencies were
 # already present from the earlier ohpm install, and build outputs/caches were
 # cleared before this build:
 
@@ -280,7 +282,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-Result: `BUILD SUCCESSFUL in 23 s 119 ms`; 71 tasks total, 71 executed, 0 up-to-date,
+Result: `BUILD SUCCESSFUL in 26 s 511 ms`; 71 tasks total, 71 executed, 0 up-to-date,
 0 failed. The build log contains the usual ArkTS warnings (API availability / deprecation)
 and `WARN: No signingConfig found for product default`.
 
@@ -288,10 +290,10 @@ and `WARN: No signingConfig found for product default`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,214,003 | `39b6da88817716e31790f5b76363f7ca4d26130cfc25312b67eda25a8260232e` |
-| `gecko-default-unsigned.hsp` | 295,641,529 | `9c5658eb03e6d23a0a2af8ed4010095645ac690aa27d34e43e9f41a41282281b` |
+| `entry-default-unsigned.hap` | 5,245,301 | `9b38e55d71055eddcb5f22aaeb022c15ea559921b35c15f733e9a962db93c523` |
+| `gecko-default-unsigned.hsp` | 295,641,529 | `12871c050ab26b8686bb4ed3efffa3045faf45a9c0ef6e99b4b5a77b7f4e0ca6` |
 
-- HAP app metadata: `versionName` `0.1.41`, `versionCode` `141`, bundle
+- HAP app metadata: `versionName` `0.1.42`, `versionCode` `142`, bundle
   `com.appfactory.zenbrowser`.
 - HAP is about 4.7 MiB; HSP is about 282 MiB.
 - Because no signing material was available in the sanitized copy, both outputs carry
@@ -2095,6 +2097,36 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Light theme and custom accent (0.1.42)
+
+- **Settings → Appearance:** Dark/Light buttons and a custom hex accent field
+  with presets (#E7C59A, #8AB4F8, #F4A6C6, #9AD6B2). The accent is normalized
+  to `#RRGGBB`; invalid input is rejected with a status message. Settings use
+  the existing `browser.appearance.theme` key (now consumed) and a new
+  `browser.appearance.accent` key (default #E7C59A), included in snapshots.
+- **Light rendering:** this is an initial implementation, not a full palette
+  rewrite. The sidebar/toolbar wrapper is inverse-rendered (`invert(1)`) over
+  a light backing, so the existing dark component palette becomes light while
+  its workspace/switcher interactions remain unchanged. The five data panels
+  are likewise inverted, and the main content surface switches to #EEEAE0.
+  Transient menus and popup dialogs stay dark.
+- **Accent:** BrowserPage passes a computed accent into ZenSidebar/ZenToolbar.
+  In light mode the complement is passed so inversion displays the requested
+  color. It colors active-tab glyphs, address-field focus border, main content
+  border and the selected Light button. Workspaces otherwise retain their
+  palette colors when no accent override is supplied.
+- **Verification:** clean build `BUILD SUCCESSFUL in 26 s 511 ms`; 71/71 tasks;
+  CodeLinter exit 0 with 18 existing warnings. HAP 0.1.42 / 142; compiled ArkTS
+  contains `Appearance`, `Theme accent color`, `Light theme enabled`,
+  `sidebarAccentColor` and `browser.appearance.accent`. HAP 5,245,301 bytes,
+  SHA-256 `9b38e55d71055eddcb5f22aaeb022c15ea559921b35c15f733e9a962db93c523`.
+  HSP SHA-256
+  `12871c050ab26b8686bb4ed3efffa3045faf45a9c0ef6e99b4b5a77b7f4e0ca6`; omni.ja
+  unchanged.
+- **Not device-verified:** inversion rendering quality/contrast, accent
+  visibility with arbitrary colors, panel readability, and whether the
+  remaining dark overlays are acceptable. No hdc/Computer Use connection.
+
 ## Zen features frontend MVP (0.1.41)
 
 The sidebar footer now has a star **Zen features** item (panel `zen`). Its
@@ -2278,7 +2310,7 @@ Not device-verified (carried from 0.1.2):
 
 HAP (`entry-default-unsigned.hap`) contains:
 
-- `module.json` with version 0.1.41 (versionCode 141);
+- `module.json` with version 0.1.42 (versionCode 142);
 - `ets/modules.abc` (compiled ArkTS), including the English UI, F11 handling, the
   transparent overlay's axis and touchscreen-pinch handlers, touchpad scroll handling,
   the native pinch bridge call, the zoom-permission prefs, and the `SymbolGlyph`
@@ -2333,9 +2365,9 @@ performance/style suggestions in Fenwing-derived code and the Zen sidebar
 
 ## Not verified, and why
 
-1. **Install/launch of 0.1.41:** no usable hdc shell is available from this environment
+1. **Install/launch of 0.1.42:** no usable hdc shell is available from this environment
    (`hdc shell` returned `ECONNREFUSED`), Computer Use permissions were denied, and the
-   user's signing material is outside the readable path scope. The 0.1.41 build has
+   user's signing material is outside the readable path scope. The 0.1.42 build has
    therefore not been signed, installed, or visually rechecked.
 2. **Live window transparency and `backdropBlur` glass:** whether the transparent main
    window actually shows the desktop through the gutters and chrome after
@@ -2380,9 +2412,9 @@ performance/style suggestions in Fenwing-derived code and the Zen sidebar
    underlying browser shell, engine rendering, and start page were working.
 12. **Automated tests:** ohosTest was not run and no new device tests were added.
 
-## Suggested device acceptance checklist (after signing the 0.1.41 packages)
+## Suggested device acceptance checklist (after signing the 0.1.42 packages)
 
-- [ ] Install the signed 0.1.41 HAP + HSP with the same signature. After clicking
+- [ ] Install the signed 0.1.42 HAP + HSP with the same signature. After clicking
       Continue with Google in the SoundCloud sign-in iframe, the Sign in dialog
       must now show the **mobile Google account UI** (not a blank white pane). The
       about:blank first popup must get navigated by __arkpopupnav__ to the

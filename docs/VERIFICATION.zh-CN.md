@@ -1,17 +1,17 @@
 # 验证记录
 
 日期：2026-12-26（UTC，Europe/London 会话时区）
-目标：Zen Browser for HarmonyOS，版本 `0.1.41`，bundle `com.appfactory.zenbrowser`。
+目标：Zen Browser for HarmonyOS，版本 `0.1.42`，bundle `com.appfactory.zenbrowser`。
 
 ## 结论
 
-- **已验证**：0.1.41（英文界面、F11 全屏、触屏和触控板捏合缩放、触控板滚动、
+- **已验证**：0.1.42（英文界面、F11 全屏、触屏和触控板捏合缩放、触控板滚动、
   多点触控手势路由、HarmonyOS Symbol 界面图标、实时透明玻璃/动效界面以及透明沉浸式系统栏）从未签名副本干净构建成功；
   ArkTS 与 native 桥编译无错误；产物内容
   和版本元数据已检查；编译产物中包含 F11、轴事件层、捏合桥与缩放权限 pref 代码。
   CodeLinter 0 个错误。
 - **已有真机记录（上一版本）**：用户提供了 0.1.0 在 HarmonyOS PC 上运行的截图
-  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.41
+  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.42
   的真机运行记录。
 - **0.1.4 的改动**：触控板/滚轮轴事件的处理位置从 XComponent 本身移到透明、
   命中测试透明的 ArkUI 浮层。华为文档说明，带 `libraryname` 的 XComponent 的 JS 通用
@@ -175,7 +175,9 @@
   （`getMediaKeySystems`、Widevine/WisePlay 支持）及 Gecko EME 查询。详见专节。
 - **0.1.41 的改动**：Zen 功能 MVP — 右侧 ArkWeb Split View/Glance、持久化 CSS
   Zen Mods、本地 Sync 快照按钮和 AMO 入口。详见专节。
-- **0.1.41 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
+- **0.1.42 的改动**：Settings → Appearance 的 Dark/Light 切换与自定义 accent；侧栏/
+  工具栏、数据面板及主表面的浅色渲染。详见专节。
+- **0.1.42 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
   签名材料，因此本次验证产物是未签名包。浮层能否收到裸双指触摸、触屏和触控板的合成
   APZ 捏合是否正常、C 路径也生效时是否重复缩放、浮层指针穿透、F11 窗口行为以及已有
   数据迁移尤其需要真机确认；另外，`sys.symbol.*` 在真机上能否正确解析和呈现预期
@@ -205,14 +207,14 @@
 当前工作区包含用户通过 DevEco 生成的自动签名配置（证书材料在工作区之外，DSHM 构建沙箱
 无法读取）。该配置**未被修改，也未进入本次生成的任何源码包或二进制包**。
 
-为了构建和检查 0.1.41 改动，验证使用了清空 `signingConfigs` 的工程副本，并按以下
+为了构建和检查 0.1.42 改动，验证使用了清空 `signingConfigs` 的工程副本，并按以下
 hvigor 步骤干净构建。由此得到的 HAP/HSP 是 unsigned 的。`dist/` 中的完整源码包来自
 同一份源码，`signingConfigs` 同样为空。
 
 ## 实际执行的命令
 
 ```bash
-# 在清空签名、清理构建产物和缓存的验证副本中运行（源码与 0.1.41 工作树一致）；
+# 在清空签名、清理构建产物和缓存的验证副本中运行（源码与 0.1.42 工作树一致）；
 # ohpm 依赖此前已在该副本安装：
 
 # 仅本机环境说明：本次会话中的 CLI Node、cmake、ninja 需要 SDK libc++_shared.so，
@@ -225,7 +227,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-结果：`BUILD SUCCESSFUL in 23 s 119 ms`；共 71 个任务，71 个执行，0 个 up-to-date，
+结果：`BUILD SUCCESSFUL in 26 s 511 ms`；共 71 个任务，71 个执行，0 个 up-to-date，
 0 个失败。构建日志包含常规的 ArkTS 警告（API 可用性、弃用等）以及
 `WARN: No signingConfig found for product default`。
 
@@ -233,10 +235,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 
 | 产物 | 字节数 | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,214,003 | `39b6da88817716e31790f5b76363f7ca4d26130cfc25312b67eda25a8260232e` |
-| `gecko-default-unsigned.hsp` | 295,641,529 | `9c5658eb03e6d23a0a2af8ed4010095645ac690aa27d34e43e9f41a41282281b` |
+| `entry-default-unsigned.hap` | 5,245,301 | `9b38e55d71055eddcb5f22aaeb022c15ea559921b35c15f733e9a962db93c523` |
+| `gecko-default-unsigned.hsp` | 295,641,529 | `12871c050ab26b8686bb4ed3efffa3045faf45a9c0ef6e99b4b5a77b7f4e0ca6` |
 
-- HAP 应用元数据：`versionName` 为 `0.1.41`，`versionCode` 为 `141`，bundle 为
+- HAP 应用元数据：`versionName` 为 `0.1.42`，`versionCode` 为 `142`，bundle 为
   `com.appfactory.zenbrowser`。
 - HAP 约 4.7 MiB；HSP 约 282 MiB。
 - 因为验证副本中没有签名材料，两个产物都带 `-unsigned` 后缀，安装前必须签名。
@@ -1654,6 +1656,28 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 浅色主题与自定义强调色（0.1.42）
+
+- **Settings → Appearance**：Dark/Light 按钮与自定义 accent 十六进制输入（预设
+  #E7C59A、#8AB4F8、#F4A6C6、#9AD6B2）。accent 统一为 `#RRGGBB`，非法输入会提示。
+  复用已有 `browser.appearance.theme`（本版开始生效），新增
+  `browser.appearance.accent`（默认 #E7C59A），并写入导出快照。
+- **浅色渲染**：这是初始实现，不是完整调色板重写。侧栏/工具栏包装层通过
+  `invert(1)` 在浅色底色上反转，使现有深色组件调色板变成浅色，同时保留工作区切换
+  交互；五个数据面板同样反转，主内容背景改为 #EEEAE0。瞬时菜单与弹窗仍用深色。
+- **强调色**：BrowserPage 计算 accent 传给 ZenSidebar/ZenToolbar；Light 模式传补色，
+  经外侧反转后显示为请求的 accent。用于当前标签图标、地址栏聚焦边框、主内容边框和
+  选中的 Light 按钮；未覆盖时工作区保留自身配色。
+- **验证**：`BUILD SUCCESSFUL in 26 s 511 ms`；71/71 任务；CodeLinter 退出码 0，18 个
+  既有 warning。HAP 0.1.42 / 142；编译 ArkTS 含 `Appearance`、
+  `Theme accent color`、`Light theme enabled`、`sidebarAccentColor`、
+  `browser.appearance.accent`。HAP 5,245,301 字节，SHA-256
+  `9b38e55d71055eddcb5f22aaeb022c15ea559921b35c15f733e9a962db93c523`。HSP
+  SHA-256 `12871c050ab26b8686bb4ed3efffa3045faf45a9c0ef6e99b4b5a77b7f4e0ca6`；
+  omni.ja 不变。
+- **尚未真机验证**：反转后的观感/对比度、任意 accent 的可见性、面板可读性，以及剩余
+  深色浮层是否可接受。无 hdc/Computer Use 连接。
+
 ## Zen 功能前端 MVP（0.1.41）
 
 侧栏底部新增星标 **Zen features** 项（panel `zen`），`ZenFeaturesView` 提供四个
@@ -1804,7 +1828,7 @@ diagnostics** 下方）新增 **Run DRM capability probe** 按钮，结果在多
 
 HAP（`entry-default-unsigned.hap`）包含：
 
-- `module.json`，版本 0.1.41（versionCode 141）；
+- `module.json`，版本 0.1.42（versionCode 142）；
 - `ets/modules.abc`（ArkTS 编译产物，包含英文界面、F11 处理、透明轴事件层、触控板
   滚动、浮层触屏捏合处理、捏合桥调用、缩放权限 pref，以及图标使用的 `SymbolGlyph`
   系统资源引用、`setWindowLayoutFullScreen`、`setWindowSystemBarProperties`、
@@ -1851,8 +1875,8 @@ Fenwing 来源代码和 Zen 边栏中的性能/风格建议（循环内读取状
 
 ## 未验证项与原因
 
-1. **0.1.41 的安装/启动**：当前环境没有可用的 hdc shell（`hdc shell` 返回
-   `ECONNREFUSED`），电脑控制权限被拒绝，用户签名材料又在可读范围之外。因此 0.1.41
+1. **0.1.42 的安装/启动**：当前环境没有可用的 hdc shell（`hdc shell` 返回
+   `ECONNREFUSED`），电脑控制权限被拒绝，用户签名材料又在可读范围之外。因此 0.1.42
    构建尚未签名、安装或重新截图确认。
 2. **实时窗口透明与 `backdropBlur` 磨砂**：透明主窗口在
    `setWindowBackgroundColor('#00000000')` 与 `setWindowContainerColor` 之后是否
@@ -1886,9 +1910,9 @@ Fenwing 来源代码和 Zen 边栏中的性能/风格建议（循环内读取状
    起始页可以工作。
 12. **自动化测试**：未运行 ohosTest，也没有新增设备测试。
 
-## 建议的真机验收清单（签名 0.1.41 产物后）
+## 建议的真机验收清单（签名 0.1.42 产物后）
 
-- [ ] 使用同一签名安装 0.1.41 的 HAP + HSP。在 SoundCloud 登录 iframe 中点击
+- [ ] 使用同一签名安装 0.1.42 的 HAP + HSP。在 SoundCloud 登录 iframe 中点击
       Continue with Google 后，Sign in 对话框应显示**移动 Google 账号 UI**（不能空白）。
       先出现 about:blank 的弹窗随后应通过 __arkpopupnav__ 导航到 SoundCloud 生成的
       accounts.google.com OAuth URL。

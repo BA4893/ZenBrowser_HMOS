@@ -19,6 +19,8 @@ export struct SettingsView {
   @Prop uaMode: string = 'standard';
   @Prop dataActionStatus: string = '';
   @Prop drmProbeStatus: string = '';
+  @Prop themeMode: string = 'dark';
+  @Prop accentColor: string = '#E7C59A';
 
   onToggleJavascript: (enabled: boolean) => void = () => {
   };
@@ -48,11 +50,17 @@ export struct SettingsView {
   };
   onRunDrmProbe: () => void = () => {
   };
+  onThemeChange: (mode: string) => void = () => {
+  };
+  onAccentChange: (value: string) => void = () => {
+  };
 
   @State private engineDraft: string = '';
+  @State private accentDraft: string = '';
 
   aboutToAppear(): void {
     this.engineDraft = this.searchEngine;
+    this.accentDraft = this.accentColor;
   }
 
   private handleToggle(kind: string, isOn: boolean): void {
@@ -148,6 +156,82 @@ export struct SettingsView {
           .fontWeight(FontWeight.Medium)
           .fontColor('#E6E6F0')
           .width('100%')
+
+        Text('Appearance')
+          .fontSize(12)
+          .fontColor('#8A8AA3')
+          .width('100%')
+        Row({ space: 8 }) {
+          Button('Dark')
+            .fontSize(12)
+            .height(32)
+            .layoutWeight(1)
+            .backgroundColor(this.themeMode === 'dark' ? '#3A5A9A' : '#17171F')
+            .fontColor(this.themeMode === 'dark' ? '#FFFFFF' : '#A0A0B8')
+            .onClick(() => {
+              this.onThemeChange('dark');
+            })
+          Button('Light')
+            .fontSize(12)
+            .height(32)
+            .layoutWeight(1)
+            .backgroundColor(this.themeMode === 'light' ? this.accentColor : '#17171F')
+            .fontColor(this.themeMode === 'light' ? '#17171F' : '#A0A0B8')
+            .onClick(() => {
+              this.onThemeChange('light');
+            })
+        }
+        .width('100%')
+        Text('Light changes the browser chrome and panels. Web pages keep their own colors.')
+          .fontSize(10)
+          .fontColor('#7C7C96')
+          .width('100%')
+        Text('Theme accent color (hex, for example #E7C59A)')
+          .fontSize(11)
+          .fontColor('#8A8AA3')
+          .width('100%')
+        Row({ space: 8 }) {
+          TextInput({ text: this.accentDraft, placeholder: '#E7C59A' })
+            .fontSize(12)
+            .height(34)
+            .layoutWeight(1)
+            .backgroundColor('#1C1C26')
+            .fontColor('#E6E6F0')
+            .onChange((value: string) => {
+              this.accentDraft = value;
+            })
+            .onSubmit(() => {
+              this.onAccentChange(this.accentDraft);
+            })
+          Button('Apply')
+            .fontSize(12)
+            .height(34)
+            .backgroundColor('#2A3550')
+            .fontColor('#CFE0FF')
+            .onClick(() => {
+              this.onAccentChange(this.accentDraft);
+            })
+        }
+        .width('100%')
+        Row({ space: 6 }) {
+          Button('#E7C59A').fontSize(10).height(26).backgroundColor('#E7C59A').fontColor('#17171F').onClick(() => {
+            this.accentDraft = '#E7C59A';
+            this.onAccentChange('#E7C59A');
+          })
+          Button('#8AB4F8').fontSize(10).height(26).backgroundColor('#8AB4F8').fontColor('#17171F').onClick(() => {
+            this.accentDraft = '#8AB4F8';
+            this.onAccentChange('#8AB4F8');
+          })
+          Button('#F4A6C6').fontSize(10).height(26).backgroundColor('#F4A6C6').fontColor('#17171F').onClick(() => {
+            this.accentDraft = '#F4A6C6';
+            this.onAccentChange('#F4A6C6');
+          })
+          Button('#9AD6B2').fontSize(10).height(26).backgroundColor('#9AD6B2').fontColor('#17171F').onClick(() => {
+            this.accentDraft = '#9AD6B2';
+            this.onAccentChange('#9AD6B2');
+          })
+        }
+        .width('100%')
 
         Text('Content')
           .fontSize(12)

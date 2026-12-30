@@ -13,6 +13,7 @@ export struct ZenToolbar {
   @Prop canGoForward: boolean = false;
   @Prop loading: boolean = false;
   @Prop privateMode: boolean = false;
+  @Prop accentColor: string = '';
 
   @State private draft: string = '';
   @State private addressFocused: boolean = false;
@@ -197,7 +198,11 @@ export struct ZenToolbar {
       .height(38)
       .backgroundColor(this.addressFocused ? '#3AFFFFFF' : '#20FFFFFF')
       .borderRadius(12)
-      .border({ width: 1, color: this.addressFocused ? '#66E8C69A' : '#26FFFFFF' })
+      .border({
+        width: 1,
+        color: this.addressFocused ?
+          (this.accentColor.length > 0 ? this.accentColor : '#66E8C69A') : '#26FFFFFF'
+      })
       .shadow({
         radius: this.addressFocused ? 12 : 4,
         color: this.addressFocused ? '#30E8B98B' : '#1A000000',

@@ -39,6 +39,7 @@ export struct ZenSidebar {
   @Prop loading: boolean = false;
   @Prop findVisible: boolean = false;
   @Prop zoomLevel: number = 1;
+  @Prop accentColor: string = '';
   @StorageProp('zenWindowVisible') private windowVisible: boolean = true;
 
   @State private switcherOpen: boolean = false;
@@ -100,6 +101,9 @@ export struct ZenSidebar {
   }
 
   private currentColor(): string {
+    if (this.accentColor.length > 0) {
+      return this.accentColor;
+    }
     for (let index = 0; index < this.workspaces.length; index++) {
       if (this.workspaces[index].id === this.activeWorkspaceId) {
         return this.workspaces[index].color;
@@ -500,6 +504,7 @@ export struct ZenSidebar {
           canGoForward: this.canGoForward,
           loading: this.loading,
           privateMode: this.privateMode,
+          accentColor: this.accentColor,
           onNavigate: (input: string) => {
             this.onNavigate(input);
           },
