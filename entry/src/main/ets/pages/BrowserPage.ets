@@ -192,6 +192,7 @@ struct BrowserPage {
   @State private zenModsCss: string = '';
   @State private themeMode: string = 'dark';
   @State private accentColor: string = '#E7C59A';
+  @State private addressFocusNonce: number = 0;
 
   @State private accountName: string = '';
   @State private engineLabel: string = 'Initializing native bridge…';
@@ -812,14 +813,113 @@ struct BrowserPage {
     this.syncFullscreenState();
   }
 
+  private runShortcut(command: string): void {
+    if (command === 'newTab') {
+      this.openNewTabInWorkspace(this.activeWorkspaceId);
+    } else if (command === 'closeTab') {
+      if (this.activeTabId.length > 0) {
+        this.closeBrowserTab(this.activeTabId);
+      }
+    } else if (command === 'reload') {
+      this.reload();
+    } else if (command === 'find') {
+      this.findVisible = !this.findVisible;
+    } else if (command === 'bookmark') {
+      this.addCurrentBookmark();
+    } else if (command === 'focusAddress') {
+      this.focusAddressBar();
+    }
+  }
+
+  private cycleTab(step: number): void {
+    const ids: Array<string> = new Array<string>();
+    for (let index = 0; index < this.tabs.length; index++) {
+      if (this.tabs[index].workspaceId === this.activeWorkspaceId) {
+        ids.push(this.tabs[index].id);
+      }
+    }
+    if (ids.length < 2) {
+      return;
+    }
+    let current: number = ids.indexOf(this.activeTabId);
+    if (current < 0) {
+      current = 0;
+    }
+    const next: number = (current + step + ids.length) % ids.length;
+    this.selectTabById(ids[next]);
+  }
+
+  private focusAddressBar(): void {
+    if (this.fullscreenUi) {
+      this.exitFullscreen();
+    }
+    if (this.compactMode) {
+      this.openSidebarOverlay();
+    }
+    setTimeout(() => {
+      this.addressFocusNonce += 1;
+    }, (this.compactMode || this.fullscreenUi) ? 260 : 40);
+  }
+
   private handleGlobalKeyEvent(event: KeyEvent): boolean {
-    if (event.keyCode !== KeyCode.KEYCODE_F11) {
+    if (event.keyCode === KeyCode.KEYCODE_F11) {
+      if (event.type === KeyType.Down) {
+        this.toggleFullscreenFromKey();
+      }
+      return true;
+    }
+    if (event.type !== KeyType.Down) {
       return false;
     }
-    if (event.type === KeyType.Down) {
-      this.toggleFullscreenFromKey();
+    let ctrl: boolean = false;
+    let shift: boolean = false;
+    try {
+      if (event.getModifierKeyState !== undefined) {
+        ctrl = event.getModifierKeyState(['Ctrl']);
+        shift = event.getModifierKeyState(['Shift']);
+      }
+    } catch (error) {
     }
-    return true;
+    if (!ctrl) {
+      return false;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_T) {
+      this.runShortcut('newTab');
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_L) {
+      this.runShortcut('focusAddress');
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_W) {
+      this.runShortcut('closeTab');
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_R) {
+      this.reload();
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_F) {
+      this.runShortcut('find');
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_D) {
+      this.runShortcut('bookmark');
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_H) {
+      this.openPanel(PANEL_HISTORY);
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_J) {
+      this.openPanel(PANEL_DOWNLOADS);
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_TAB) {
+      this.cycleTab(shift ? -1 : 1);
+      return true;
+    }
+    return false;
   }
 
   private onStatusMessageChanged(): void {
@@ -3526,6 +3626,7 @@ struct BrowserPage {
             findVisible: this.findVisible,
             zoomLevel: this.zoomLevel,
             accentColor: this.sidebarAccentColor(),
+            addressFocusNonce: this.addressFocusNonce,
             onNavigate: (input: string) => {
               this.showSuggestions = false;
               this.navigate(input);
@@ -3612,6 +3713,36 @@ struct BrowserPage {
     // path. The lower-level handlers remain as fallbacks.
     .keyboardShortcut(FunctionKey.F11, [], () => {
       this.toggleFullscreenFromKey();
+    })
+    .keyboardShortcut(FunctionKey.F5, [], () => {
+      this.reload();
+    })
+    .keyboardShortcut('t', [ModifierKey.CTRL], () => {
+      this.runShortcut('newTab');
+    })
+    .keyboardShortcut('l', [ModifierKey.CTRL], () => {
+      this.runShortcut('focusAddress');
+    })
+    .keyboardShortcut('w', [ModifierKey.CTRL], () => {
+      this.runShortcut('closeTab');
+    })
+    .keyboardShortcut('r', [ModifierKey.CTRL], () => {
+      this.runShortcut('reload');
+    })
+    .keyboardShortcut('r', [ModifierKey.CTRL, ModifierKey.SHIFT], () => {
+      this.runShortcut('reload');
+    })
+    .keyboardShortcut('f', [ModifierKey.CTRL], () => {
+      this.runShortcut('find');
+    })
+    .keyboardShortcut('d', [ModifierKey.CTRL], () => {
+      this.runShortcut('bookmark');
+    })
+    .keyboardShortcut('h', [ModifierKey.CTRL], () => {
+      this.openPanel(PANEL_HISTORY);
+    })
+    .keyboardShortcut('j', [ModifierKey.CTRL], () => {
+      this.openPanel(PANEL_DOWNLOADS);
     })
   }
 }

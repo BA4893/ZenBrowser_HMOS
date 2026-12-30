@@ -40,6 +40,7 @@ export struct ZenSidebar {
   @Prop findVisible: boolean = false;
   @Prop zoomLevel: number = 1;
   @Prop accentColor: string = '';
+  @Prop addressFocusNonce: number = 0;
   @StorageProp('zenWindowVisible') private windowVisible: boolean = true;
 
   @State private switcherOpen: boolean = false;
@@ -505,6 +506,7 @@ export struct ZenSidebar {
           loading: this.loading,
           privateMode: this.privateMode,
           accentColor: this.accentColor,
+          addressFocusNonce: this.addressFocusNonce,
           onNavigate: (input: string) => {
             this.onNavigate(input);
           },

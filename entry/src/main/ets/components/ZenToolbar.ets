@@ -14,6 +14,7 @@ export struct ZenToolbar {
   @Prop loading: boolean = false;
   @Prop privateMode: boolean = false;
   @Prop accentColor: string = '';
+  @Prop @Watch('onAddressFocusRequest') addressFocusNonce: number = 0;
 
   @State private draft: string = '';
   @State private addressFocused: boolean = false;
@@ -47,6 +48,15 @@ export struct ZenToolbar {
     if (!this.isEditing) {
       this.draft = this.displayUrl(this.url);
     }
+  }
+
+  private onAddressFocusRequest(): void {
+    setTimeout(() => {
+      try {
+        this.getUIContext().getFocusController().requestFocus('zen-address-input');
+      } catch (error) {
+      }
+    }, 40);
   }
 
   /** about:newtab is rendered by a local start page; show a clean omnibox. */
@@ -158,6 +168,7 @@ export struct ZenToolbar {
           .fontWeight(FontWeight.Medium)
           .margin({ left: 11 })
         TextInput({ text: this.draft, placeholder: this.privateMode ? 'Private browsing · Search or enter address' : 'Search or enter address' })
+          .id('zen-address-input')
           .fontSize(13)
           .fontColor('#F7F1E7')
           .placeholderColor('#A19C99')
