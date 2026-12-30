@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Zen Browser for HarmonyOS PC"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Zen-style browser powered by the Gecko engine"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Zen Browser"
+    }
+  ]
+}

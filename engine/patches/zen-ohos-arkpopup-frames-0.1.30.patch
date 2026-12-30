@@ -1,0 +1,171 @@
+--- a/chrome/geckoview/content/geckoview.js
++++ b/chrome/geckoview/content/geckoview.js
+@@ -977,6 +977,112 @@
+ var ohosArkPopupSeq = 0;
+ var ohosArkPopups = new Map();
+ 
++var ohosArkFrameObserver = null;
++var ohosArkFramePoll = -1;
++
++function ohosArkOpenHookForWindow(aWindow) {
++  try {
++    const wwo = aWindow && (aWindow.wrappedJSObject || aWindow);
++    if (!wwo || wwo.__ohosArkOpenHooked) {
++      return;
++    }
++    wwo.__ohosArkOpenHooked = true;
++    const openImpl = function (url) {
++      try {
++        ohosArkPopupSeq += 1;
++        const id = "ark_" + Date.now() + "_" + ohosArkPopupSeq;
++        const href = url ? String(url) : "about:blank";
++        const baseStub = {
++          closed: false,
++          focus: function () {},
++          blur: function () {},
++          close: function () {},
++          postMessage: function () {}
++        };
++        let stub = baseStub;
++        try {
++          stub = Cu.cloneInto(baseStub, wwo, { cloneFunctions: true, wrapReflectors: true });
++        } catch (cloneError) {
++          dump(`[OHOS_ARKPOPUP] cloneInto failed: ${cloneError}\n`);
++        }
++        ohosArkPopups.set(id, { win: wwo, stub: stub });
++        Services.obs.notifyObservers(null, "airweb-tab-state",
++          JSON.stringify({ session: "__arkpopup__", title: "", url: JSON.stringify({ id: id, url: href }) }));
++        return stub;
++      } catch (openError) {
++        dump(`[OHOS_ARKPOPUP] open failed: ${openError}\n`);
++        return null;
++      }
++    };
++    wwo.open = typeof Cu !== "undefined" && Cu.exportFunction
++      ? Cu.exportFunction(openImpl, wwo)
++      : openImpl;
++  } catch (hookError) {
++    dump(`[OHOS_ARKPOPUP] hook failed: ${hookError}\n`);
++  }
++}
++
++// SoundCloud (and many OAuth pages) renders sign-in inside a same-site but
++// cross-origin iframe (secure.soundcloud.com/web-auth). A window.open
++// override on the top-level window does not reach that frame's own Window.
++// Install the same hook into every child frame, and keep checking frames
++// because the auth iframe is added only when the sign-in modal opens.
++function ohosArkInstallFrameHooks(aTopWindow) {
++  try {
++    const top = aTopWindow && (aTopWindow.wrappedJSObject || aTopWindow);
++    if (!top) {
++      return;
++    }
++    for (let i = 0; i < top.frames.length; i++) {
++      try {
++        ohosArkOpenHookForWindow(top.frames[i]);
++      } catch (e) {}
++    }
++  } catch (e) {}
++}
++
++function ohosArkInstallFrameObserver() {
++  if (ohosArkFrameObserver) {
++    return;
++  }
++  try {
++    ohosArkFrameObserver = {
++      observe(aSubject) {
++        try {
++          const doc = aSubject;
++          if (!doc || !doc.defaultView) {
++            return;
++          }
++          const uri = String(doc.documentURI || "");
++          if (uri.indexOf("chrome:") === 0 || uri.indexOf("resource:") === 0) {
++            return;
++          }
++          ohosArkOpenHookForWindow(doc.defaultView);
++        } catch (e) {}
++      }
++    };
++    Services.obs.addObserver(ohosArkFrameObserver, "document-element-inserted");
++  } catch (e) {
++    dump(`[OHOS_ARKPOPUP] frame observer failed: ${e}\n`);
++  }
++}
++
++function ohosArkStartFramePoll() {
++  if (ohosArkFramePoll >= 0) {
++    return;
++  }
++  ohosArkFramePoll = window.setInterval(() => {
++    try {
++      for (const tab of TabManager._tabs.values()) {
++        const w = tab.browser && tab.browser.contentWindow;
++        if (w) {
++          ohosArkInstallFrameHooks(w);
++        }
++      }
++    } catch (e) {}
++  }, 400);
++}
++
+ function ohosInstallNewTabHooks(aBrowser) {
+   try {
+     const doc = aBrowser.contentDocument;
+@@ -1042,44 +1148,8 @@
+       report();
+     }
+     const wOpen = aBrowser.contentWindow;
+-    const wwo = wOpen && (wOpen.wrappedJSObject || wOpen);
+-    if (wwo && !wwo.__ohosArkOpenHooked) {
+-      wwo.__ohosArkOpenHooked = true;
+-      try {
+-        const openImpl = function (url) {
+-          try {
+-            ohosArkPopupSeq += 1;
+-            const id = "ark_" + Date.now() + "_" + ohosArkPopupSeq;
+-            const href = url ? String(url) : "about:blank";
+-            const baseStub = {
+-              closed: false,
+-              focus: function () {},
+-              blur: function () {},
+-              close: function () {},
+-              postMessage: function () {}
+-            };
+-            let stub = baseStub;
+-            try {
+-              stub = Cu.cloneInto(baseStub, wwo, { cloneFunctions: true, wrapReflectors: true });
+-            } catch (cloneError) {
+-              dump(`[OHOS_ARKPOPUP] cloneInto failed: ${cloneError}\n`);
+-            }
+-            ohosArkPopups.set(id, { win: wwo, stub: stub });
+-            Services.obs.notifyObservers(null, "airweb-tab-state",
+-              JSON.stringify({ session: "__arkpopup__", title: "", url: JSON.stringify({ id: id, url: href }) }));
+-            return stub;
+-          } catch (openError) {
+-            dump(`[OHOS_ARKPOPUP] open failed: ${openError}\n`);
+-            return null;
+-          }
+-        };
+-        wwo.open = typeof Cu !== "undefined" && Cu.exportFunction
+-          ? Cu.exportFunction(openImpl, wwo)
+-          : openImpl;
+-      } catch (hookError) {
+-        dump(`[OHOS_ARKPOPUP] hook failed: ${hookError}\n`);
+-      }
+-    }
++    ohosArkOpenHookForWindow(wOpen);
++    ohosArkInstallFrameHooks(wOpen);
+   } catch (e) {}
+ }
+ 
+@@ -1288,6 +1358,8 @@
+ 
+ function startup() {
+   GeckoViewUtils.initLogging("XUL", window);
++  try { ohosArkInstallFrameObserver(); } catch (e) {}
++  try { ohosArkStartFramePoll(); } catch (e) {}
+ 
+   // v88: 模块配置提取为命名常量,供 TabManager 为每个标签复用创建独立 ModuleManager
+   const GV_MODULES = [

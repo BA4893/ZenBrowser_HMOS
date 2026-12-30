@@ -1,0 +1,9 @@
+{
+  "src": [
+    "pages/BrowserPage",
+    "pages/GeckoPopupPage",
+    "pages/WebLoginPopupPage",
+    "pages/Index",
+    "pages/JsSmokePage"
+  ]
+}

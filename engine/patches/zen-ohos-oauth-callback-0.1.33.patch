@@ -1,0 +1,36 @@
+--- a/chrome/geckoview/content/geckoview.js
++++ b/chrome/geckoview/content/geckoview.js
+@@ -1887,7 +1887,32 @@
+               data = String(arg.data || '');
+             }
+             try {
+-              entry.win.postMessage(data, '*');
++              if (typeof entry.win.webOAuthCallback === "function") {
++                let payload = data;
++                try {
++                  payload = Cu.cloneInto(data, entry.win, { wrapReflectors: true });
++                } catch (clonePayloadError) {}
++                entry.win.webOAuthCallback(payload);
++                return JSON.stringify({ ok: true, via: "webOAuthCallback" });
++              }
++            } catch (callbackError) {
++              dump(`[OHOS_ARKPOPUP] webOAuthCallback failed: ${callbackError}\n`);
++            }
++            try {
++              let eventData = data;
++              try {
++                eventData = Cu.cloneInto(data, entry.win, { wrapReflectors: true });
++              } catch (cloneEventError) {}
++              try {
++                const messageEvent = new entry.win.MessageEvent("message", {
++                  data: eventData,
++                  origin: String(arg.origin || ""),
++                  source: entry.stub
++                });
++                entry.win.dispatchEvent(messageEvent);
++              } catch (eventError) {
++                entry.win.postMessage(eventData, '*');
++              }
+             } catch (deliverError) {
+               return JSON.stringify({ ok: false, error: String(deliverError) });
+             }

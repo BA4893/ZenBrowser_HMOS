@@ -1,0 +1,34 @@
+--- a/chrome/geckoview/content/geckoview.js
++++ b/chrome/geckoview/content/geckoview.js
+@@ -992,6 +992,18 @@
+         ohosArkPopupSeq += 1;
+         const id = "ark_" + Date.now() + "_" + ohosArkPopupSeq;
+         const href = url ? String(url) : "about:blank";
++        const sendNavigation = function (nextUrl) {
++          try {
++            let target = String(nextUrl || "about:blank");
++            try {
++              target = new URL(target, wwo.location.href).href;
++            } catch (resolveError) {}
++            Services.obs.notifyObservers(null, "airweb-tab-state",
++              JSON.stringify({ session: "__arkpopupnav__", title: "", url: JSON.stringify({ id: id, url: target }) }));
++          } catch (navError) {
++            dump(`[OHOS_ARKPOPUP] navigation relay failed: ${navError}\n`);
++          }
++        };
+         const baseStub = {
+           closed: false,
+           focus: function () {},
+@@ -998,6 +1010,11 @@
+           blur: function () {},
+           close: function () {},
+-          postMessage: function () {}
++          postMessage: function () {},
++          location: {
++            assign: function (u) { sendNavigation(u); },
++            replace: function (u) { sendNavigation(u); },
++            reload: function () {}
++          }
+         };
+         let stub = baseStub;
+         try {

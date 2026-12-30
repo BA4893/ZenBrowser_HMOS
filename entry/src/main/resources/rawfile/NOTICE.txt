@@ -1,0 +1,71 @@
+Zen Browser for HarmonyOS — NOTICE
+=================================
+
+本项目（以下称“本移植”）是一个非官方的社区移植预览，把 Zen Browser 的
+工作空间、垂直标签和紧凑模式等交互带到 HarmonyOS PC，并复用 Fenwing 项目的
+Gecko 142 OHOS 引擎移植。除非另有说明，本项目的新增/修改源码按
+Mozilla Public License 2.0 发布，全文见 LICENSE 与 docs/LICENSE-MPL-2.0.txt。
+
+一、本移植新增或修改的部分
+--------------------------
+- ArkTS Zen 外壳：ZenSidebar、ZenToolbar、工作空间模型与存储、Zen 起始页，
+  以及 BrowserPage 中的工作空间/标签/紧凑模式协调和本地起始页路由。
+- 应用品牌资源（三环图标由 scripts/make_icons.py 重新栅格化）。
+- 文档、构建脚本与打包说明。
+
+二、Gecko 引擎与 Fenwing
+------------------------
+1. Gecko / SpiderMonkey / NSS / NSPR
+   Mozilla Foundation，Mozilla Public License 2.0。
+   基线：mozilla-central 5836a062726f715fda621338a17b51aff30d0a8c（Gecko 142.0a1）。
+   Gecko 内的第三方组件各自遵循原许可证，清单见 Gecko 源码
+   toolkit/content/license.html 与 docs/THIRD-PARTY-NOTICES.md。
+
+2. Fenwing
+   https://github.com/qiorz/fenwing — Mozilla Public License 2.0。
+   本工程复用其 v1.4.0-dev.24 预编译引擎
+   fenwing-engine-1.4.0-dev.24.zip
+   SHA-256：42e6dc57b6e370968948aaa2160f296087b850e3aeb7ec0126270df0c11b4ae6
+   以及 ArkTS 浏览器外壳的相当一部分代码（重命名为 Zen 界面并做了修改）。
+   对应源码：Fenwing 仓库该版本标签、本工程 engine/ 与 docs/SOURCE-OFFER.md。
+   原 Fenwing NOTICE 保存在 docs/FENWING-NOTICE.txt。
+
+3. ohos_gecko-opensource
+   OpenHarmonyPCDeveloper，Mozilla Public License 2.0。
+   https://gitcode.com/OpenHarmonyPCDeveloper/ohos_gecko-opensource
+   Fenwing 的 OHOS 平台适配层以其为蓝本；相关补丁随 engine/ 一并提供。
+
+4. FFmpeg / libvpx
+   FFmpeg — LGPL-2.1-or-later；libvpx — BSD-3-Clause。
+   在引擎中以动态库形式链接（libmozavcodec.so、libmozavutil.so、liblgpllibs.so），
+   未修改源码。源码：https://ffmpeg.org / https://chromium.googlesource.com/webm/libvpx
+
+5. 其他第三方组件：见 docs/THIRD-PARTY-NOTICES.md。
+
+三、Zen Browser
+---------------
+Zen Browser：https://github.com/zen-browser/desktop / https://zen-browser.app/
+本移植参考了其公开产品设计（垂直标签、工作空间、紧凑模式）及公开主题色值，
+在 ArkTS 中重新实现了交互，没有把其桌面 XUL 前端作为代码直接编译。
+本移植与 Zen Browser 团队、Mozilla Foundation 没有隶属、赞助或背书关系。
+“Zen Browser”名称和三环标记用于标识被移植的项目；相关商标归其权利人所有。
+本移植不发布 Mozilla / Firefox 的品牌资源。
+
+四、引擎二进制与源码获取
+------------------------
+Gecko、SpiderMonkey、NSS、NSPR、FFmpeg 等二进制从 Fenwing 发布附件取得，按
+MPL-2.0 / LGPL-2.1+ 分发。对应源码可通过以下方式重建：
+
+- mozilla-central 公开修订：5836a062726f715fda621338a17b51aff30d0a8c；
+- 本工程附带 OHOS 移植补丁 engine/patches/firefox-ohos-gecko-5836a06272.patch；
+- 构建参数见 engine/mozconfig 与 engine/README.md；
+- Fenwing 发布说明与源码：https://github.com/qiorz/fenwing/releases/tag/v1.4.0-dev.24；
+- 本工程外壳源码即当前仓库的 entry/、gecko/src/ 等目录。
+
+详见 docs/SOURCE-OFFER.md。
+
+五、已知来源限制
+----------------
+Zen Browser 桌面源码当前基于 Firefox 162；本移植可复用的 Gecko OHOS 引擎是
+Gecko 142。因此这是一个基于真实 Gecko 的移植预览，而不是与 Zen 上游代码同步
+的产品构建。请勿将其等同于 Zen Browser 官方版本或当前安全基线。

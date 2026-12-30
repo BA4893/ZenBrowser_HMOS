@@ -1,0 +1,33 @@
+--- a/chrome/geckoview/content/geckoview.js
++++ b/chrome/geckoview/content/geckoview.js
+@@ -1918,6 +1918,30 @@
+             }
+             return JSON.stringify({ ok: true });
+           }
++          if (method === 'clearData') {
++            try {
++              const { Sanitizer } = ChromeUtils.importESModule(
++                'resource://gre/modules/Sanitizer.sys.mjs'
++              );
++              const items = {};
++              if (arg.history) {
++                items.history = true;
++              }
++              if (arg.cache) {
++                items.cache = true;
++              }
++              if (arg.cookies) {
++                items.cookies = true;
++              }
++              Sanitizer.sanitize(items, { ignoreTimespan: true }).then(
++                () => dump(`[OHOS_CLEAR] clearData ok ${JSON.stringify(arg)}\n`),
++                e => dump(`[OHOS_CLEAR] clearData failed: ${e}\n`)
++              );
++              return JSON.stringify({ ok: true });
++            } catch (clearError) {
++              return JSON.stringify({ ok: false, error: String(clearError) });
++            }
++          }
+           if (method === 'markArkPopupClosed') {
+             const entry = ohosArkPopups.get(String(arg.id));
+             if (entry) {

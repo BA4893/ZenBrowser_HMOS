@@ -1,0 +1,12 @@
+--- a/chrome/geckoview/content/geckoview.js
++++ b/chrome/geckoview/content/geckoview.js
+@@ -994,6 +994,9 @@
+         const href = url ? String(url) : "about:blank";
+         const sendNavigation = function (nextUrl) {
+           try {
++            if (!ohosArkPopups.has(id)) {
++              return;
++            }
+             let target = String(nextUrl || "about:blank");
+             try {
+               target = new URL(target, wwo.location.href).href;

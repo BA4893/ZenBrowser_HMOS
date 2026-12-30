@@ -1,0 +1,154 @@
+--- a/chrome/geckoview/content/geckoview.js
++++ b/chrome/geckoview/content/geckoview.js
+@@ -68,6 +68,8 @@
+   _tabs: new Map(),
+   _selectedSessionId: null,
+   _nextSeq: 1,
++  // Popup tabs kept out of the ArkTS-allocated tab-index range.
++  _nextPopupSession: 0,
+ 
+   // 标签创建时调用的模块配置函数(由 startup() 注入,避免前向引用)
+   _moduleConfig: null,
+@@ -109,7 +111,7 @@
+    * @param aInitialUrl 可选初始 URL(null=不加载)
+    * @returns 创建的 browser 元素,失败返回 null
+    */
+-  createBrowserForSession(aSessionId, aInitialUrl = null) {
++  createBrowserForSession(aSessionId, aInitialUrl = null, aOpenWindowInfo = null) {
+     if (this._tabs.has(aSessionId)) {
+       debug`TabManager.createBrowserForSession: sessionId 已存在 ${aSessionId}`;
+       return this._tabs.get(aSessionId).browser;
+@@ -120,6 +122,11 @@
+     }
+ 
+     const browser = createBrowser();
++    if (aOpenWindowInfo) {
++      // window.open flow: nsWindowWatcher supplies the opener here. It must be
++      // attached before ModuleManager.init appends the <browser>.
++      browser.openWindowInfo = aOpenWindowInfo;
++    }
+     browser.addEventListener("pageshow", function () {
+       ohosInstallNewTabHooks(browser);
+     }, true);
+@@ -184,6 +191,33 @@
+     return browser;
+   },
+ 
++  createPopupForContentWindow(aOpenWindowInfo, aUri) {
++    try {
++      if (!aOpenWindowInfo) {
++        return null;
++      }
++      const sessionId = 1000000 + this._nextPopupSession++;
++      let uri = "";
++      try {
++        uri = aUri ? String(aUri.spec || "") : "";
++      } catch (e) {}
++      const browser = this.createBrowserForSession(String(sessionId), null, aOpenWindowInfo);
++      if (!browser) {
++        return null;
++      }
++      browser.__ohosPopupId = sessionId;
++      try {
++        Services.obs.notifyObservers(null, "airweb-tab-state",
++          JSON.stringify({ session: "__popup__", title: "", url: JSON.stringify({ id: sessionId, url: uri }) }));
++      } catch (e) {}
++      dump(`[OHOS_POPUP] created popup tab session=${sessionId} uri=${uri}\n`);
++      return browser;
++    } catch (e) {
++      dump(`[OHOS_POPUP] create popup failed: ${e}\n`);
++      return null;
++    }
++  },
++
+   /**
+    * 切换活跃标签(秒切,不重载)。
+    * 对标 AsyncTabSwitcher.sys.mjs:554/726。
+@@ -947,6 +981,24 @@
+       return;
+     }
+     doc.__ohosNewTabHooked = true;
++    if (aBrowser.__ohosPopupId !== undefined) {
++      const pw = aBrowser.contentWindow;
++      const pww = pw && (pw.wrappedJSObject || pw);
++      if (pww && !pww.__ohosPopupCloseHooked) {
++        pww.__ohosPopupCloseHooked = true;
++        try {
++          const closeImpl = function () {
++            Services.obs.notifyObservers(null, "airweb-tab-state",
++              JSON.stringify({ session: "__popupclose__", title: "", url: JSON.stringify({ id: aBrowser.__ohosPopupId }) }));
++          };
++          pww.close = typeof Cu !== "undefined" && Cu.exportFunction
++            ? Cu.exportFunction(closeImpl, pww)
++            : closeImpl;
++        } catch (e) {
++          dump(`[OHOS_POPUP] close hook failed: ${e}\n`);
++        }
++      }
++    }
+     doc.addEventListener("click", (ev) => {
+       try {
+         if (ev.button !== 0) {
+@@ -986,26 +1038,6 @@
+       }, { passive: true });
+       report();
+     }
+-    const w = aBrowser.contentWindow;
+-    const ww = w && (w.wrappedJSObject || w);
+-    if (ww && !ww.__ohosOpenHooked) {
+-      ww.__ohosOpenHooked = true;
+-      // window.open is a WindowProxy property; plain assignment from chrome is
+-      // ignored, so export a chrome function into the page's own global.
+-      try {
+-        const openImpl = function (url) {
+-          if (url) {
+-            ohosOpenNewTab(String(url));
+-          }
+-          return null;
+-        };
+-        ww.open = typeof Cu !== "undefined" && Cu.exportFunction
+-          ? Cu.exportFunction(openImpl, ww)
+-          : openImpl;
+-      } catch (e) {
+-        dump(`[OHOS_OPEN] install failed: ${e}\n`);
+-      }
+-    }
+   } catch (e) {}
+ }
+ 
+--- a/modules/GeckoViewNavigation.sys.mjs
++++ b/modules/GeckoViewNavigation.sys.mjs
+@@ -420,6 +420,33 @@
+       return null;
+     }
+ 
++    // OHOS single-surface port: the standard OnNewSession path opens a second
++    // chrome window without an EGL surface. For window.open, create a hidden
++    // <browser> tab in the existing window instead and return its browsing
++    // context. nsWindowWatcher then sets the opener and loads the URI, so the
++    // page receives a real WindowProxy with a working |opener| relationship.
++    if (
++      aOpenWindowInfo &&
++      this.#isNewTab(aWhere) &&
++      this.window.TabManager &&
++      typeof this.window.TabManager.createPopupForContentWindow === "function"
++    ) {
++      try {
++        const popupBrowser = this.window.TabManager.createPopupForContentWindow(
++          aOpenWindowInfo,
++          aUri
++        );
++        if (popupBrowser && popupBrowser.browsingContext) {
++          dump(
++            `[OHOS_POPUP] createContentWindow -> tab browser uri=${aUri ? aUri.spec : ""}\n`
++          );
++          return popupBrowser.browsingContext;
++        }
++      } catch (e) {
++        dump(`[OHOS_POPUP] createContentWindow tab failed: ${e}\n`);
++      }
++    }
++
+     const newTab = this.#isNewTab(aWhere);
+     const promise = this.#handleNewSessionAsync(
+       aUri,

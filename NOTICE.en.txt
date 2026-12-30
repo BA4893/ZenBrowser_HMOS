@@ -1,0 +1,80 @@
+Zen Browser for HarmonyOS — NOTICE (English)
+===========================================
+
+This project ("this port") is an unofficial community preview that brings Zen
+Browser's workspaces, vertical tabs, and compact-mode interactions to HarmonyOS
+PC. It reuses Fenwing's Gecko 142 OHOS engine port. Unless stated otherwise, the
+added/modified source in this project is released under the Mozilla Public
+License 2.0; see LICENSE and docs/LICENSE-MPL-2.0.txt.
+
+1. Added/modified parts of this port
+------------------------------------
+- ArkTS Zen shell: ZenSidebar, ZenToolbar, workspace model/store, Zen start
+  page, and workspace/tab/compact coordination plus local start-page routing in
+  BrowserPage.
+- Launcher art (the three-ring mark is rasterized by scripts/make_icons.py).
+- Documentation, build scripts, and packaging notes.
+- A Chinese version of this notice is in NOTICE; both describe the same facts.
+
+2. Gecko engine and Fenwing
+---------------------------
+1. Gecko / SpiderMonkey / NSS / NSPR — Mozilla Foundation, MPL-2.0.
+   Baseline: mozilla-central 5836a062726f715fda621338a17b51aff30d0a8c
+   (Gecko 142.0a1). Bundled third-party components retain their own licenses;
+   see Gecko's toolkit/content/license.html and docs/THIRD-PARTY-NOTICES.md.
+
+2. Fenwing — https://github.com/qiorz/fenwing — MPL-2.0.
+   This project uses its v1.4.0-dev.24 prebuilt engine
+   fenwing-engine-1.4.0-dev.24.zip
+   SHA-256: 42e6dc57b6e370968948aaa2160f296087b850e3aeb7ec0126270df0c11b4ae6
+   and a substantial part of its ArkTS browser shell (renamed and modified into
+   the Zen interface). The original Fenwing NOTICE is at
+   docs/FENWING-NOTICE.txt. Engine source: Fenwing's release tag, this
+   repository's engine/ directory, and docs/SOURCE-OFFER.md.
+
+3. ohos_gecko-opensource — OpenHarmonyPCDeveloper — MPL-2.0.
+   https://gitcode.com/OpenHarmonyPCDeveloper/ohos_gecko-opensource
+   Fenwing's OHOS platform layer derives from it; the relevant patch is
+   included under engine/.
+
+4. FFmpeg (LGPL-2.1-or-later) and libvpx (BSD-3-Clause) are dynamically linked
+   in the engine as libmozavcodec.so, libmozavutil.so, and liblgpllibs.so,
+   unmodified. Sources: https://ffmpeg.org and
+   https://chromium.googlesource.com/webm/libvpx.
+
+5. Other third-party components: see docs/THIRD-PARTY-NOTICES.md.
+
+3. Zen Browser
+--------------
+Zen Browser: https://github.com/zen-browser/desktop / https://zen-browser.app/
+This port references Zen's public product design (vertical tabs, workspaces,
+compact mode) and public theme color tokens, and reimplements the interactions
+in ArkTS. It does not compile Zen's desktop XUL frontend as source. This port
+is not affiliated with, sponsored by, or endorsed by the Zen Browser team or
+Mozilla Foundation. The "Zen Browser" name and three-ring mark identify the
+project being ported and belong to their owners. This port does not ship
+Mozilla/Firefox brand assets.
+
+4. Engine binaries and source availability
+------------------------------------------
+Gecko, SpiderMonkey, NSS, NSPR, FFmpeg, and related binaries come from Fenwing's
+release asset and are distributed under MPL-2.0 / LGPL-2.1+. They can be
+rebuilt from:
+
+- public mozilla-central revision 5836a062726f715fda621338a17b51aff30d0a8c;
+- this repository's OHOS port patch
+  engine/patches/firefox-ohos-gecko-5836a06272.patch;
+- the build configuration in engine/mozconfig and engine/README.md;
+- Fenwing's release notes and source:
+  https://github.com/qiorz/fenwing/releases/tag/v1.4.0-dev.24;
+- the shell source in this repository (entry/, gecko/src/, and related files).
+
+See docs/SOURCE-OFFER.md for details.
+
+5. Known provenance limitation
+------------------------------
+Zen Browser's desktop source currently targets Firefox 162, while the reusable
+Gecko OHOS engine is based on Gecko 142. This is a port preview built on a real
+Gecko engine, not a product build synchronized with Zen upstream. Do not treat
+it as an official Zen Browser version or as being on a current security
+baseline.
