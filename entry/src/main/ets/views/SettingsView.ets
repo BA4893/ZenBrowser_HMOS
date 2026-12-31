@@ -6,6 +6,8 @@
  * single source of truth.
  */
 
+import { uiText } from '../common/I18n';
+
 @Component
 export struct SettingsView {
   @Prop javascriptEnabled: boolean = true;
@@ -129,7 +131,7 @@ export struct SettingsView {
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Button('Clear')
+      Button(uiText('Clear', '清除'))
         .fontSize(12)
         .height(30)
         .backgroundColor('#2A1A1F')
@@ -151,18 +153,18 @@ export struct SettingsView {
   build() {
     Scroll() {
       Column({ space: 10 }) {
-        Text('Settings')
+        Text(uiText('Settings', '设置'))
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
           .fontColor('#E6E6F0')
           .width('100%')
 
-        Text('Appearance')
+        Text(uiText('Appearance', '外观'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
         Row({ space: 8 }) {
-          Button('Dark')
+          Button(uiText('Dark', '深色'))
             .fontSize(12)
             .height(32)
             .layoutWeight(1)
@@ -171,7 +173,7 @@ export struct SettingsView {
             .onClick(() => {
               this.onThemeChange('dark');
             })
-          Button('Light')
+          Button(uiText('Light', '浅色'))
             .fontSize(12)
             .height(32)
             .layoutWeight(1)
@@ -203,7 +205,7 @@ export struct SettingsView {
             .onSubmit(() => {
               this.onAccentChange(this.accentDraft);
             })
-          Button('Apply')
+          Button(uiText('Apply', '应用'))
             .fontSize(12)
             .height(34)
             .backgroundColor('#2A3550')
@@ -233,30 +235,30 @@ export struct SettingsView {
         }
         .width('100%')
 
-        Text('Content')
+        Text(uiText('Content', '内容'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
-        this.toggleRow('Enable JavaScript', 'Show static content only when off', this.javascriptEnabled, 'javascript')
-        this.toggleRow('Load images', 'Save data when off', this.imagesEnabled, 'images')
-        this.toggleRow('Allow pop-up windows', 'Open account sign-in pop-ups in a separate floating window (Google, Facebook, Apple, …)', this.popupWindowsEnabled, 'popups')
+        this.toggleRow(uiText('Enable JavaScript', '启用 JavaScript'), 'Show static content only when off', this.javascriptEnabled, 'javascript')
+        this.toggleRow(uiText('Load images', '加载图片'), 'Save data when off', this.imagesEnabled, 'images')
+        this.toggleRow(uiText('Allow pop-up windows', '允许弹出窗口'), 'Open account sign-in pop-ups in a separate floating window (Google, Facebook, Apple, …)', this.popupWindowsEnabled, 'popups')
 
-        Text('Privacy')
+        Text(uiText('Privacy', '隐私'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
           .margin({ top: 6 })
-        this.toggleRow('Send Do Not Track', 'Ask sites not to track you', this.doNotTrack, 'dnt')
-        this.toggleRow('Private mode by default', 'New tabs do not save history or records', this.privateByDefault, 'private')
+        this.toggleRow(uiText('Send Do Not Track', '发送 Do Not Track'), 'Ask sites not to track you', this.doNotTrack, 'dnt')
+        this.toggleRow(uiText('Private mode by default', '默认启用隐私模式'), 'New tabs do not save history or records', this.privateByDefault, 'private')
 
-        Text('Browsing data')
+        Text(uiText('Browsing data', '浏览数据'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
           .margin({ top: 6 })
-        this.dataActionRow('History', 'Remove all recorded browsing history', 'history')
-        this.dataActionRow('Cache', 'Remove cached pages, images and files', 'cache')
-        this.dataActionRow('Cookies', 'Sign out of sites and remove their cookies', 'cookies')
+        this.dataActionRow(uiText('History', '历史记录'), 'Remove all recorded browsing history', 'history')
+        this.dataActionRow(uiText('Cache', '缓存'), 'Remove cached pages, images and files', 'cache')
+        this.dataActionRow(uiText('Cookies', 'Cookie'), 'Sign out of sites and remove their cookies', 'cookies')
         if (this.dataActionStatus.length > 0) {
           Text(this.dataActionStatus)
             .fontSize(11)
@@ -264,19 +266,19 @@ export struct SettingsView {
             .width('100%')
         }
 
-        Text('Compatibility (browser identity)')
+        Text(uiText('Compatibility (browser identity)', '兼容性（浏览器身份）'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
           .margin({ top: 6 })
         Row({ space: 8 }) {
-          this.uaButton('Standard (Gecko)', 'standard')
-          this.uaButton('Mobile', 'mobile')
+          this.uaButton(uiText('Standard (Gecko)', '标准（Gecko）'), 'standard')
+          this.uaButton(uiText('Mobile', '移动端'), 'mobile')
         }
         .width('100%')
         Row({ space: 8 }) {
-          this.uaButton('Desktop', 'desktop')
-          this.uaButton('Chrome-compatible', 'chrome')
+          this.uaButton(uiText('Desktop', '桌面端'), 'desktop')
+          this.uaButton(uiText('Chrome-compatible', 'Chrome 兼容'), 'chrome')
         }
         .width('100%')
         Text('Some sites choose layouts from the user agent. Switch modes if a site renders or behaves incorrectly.')
@@ -284,7 +286,7 @@ export struct SettingsView {
           .fontColor('#7C7C96')
           .width('100%')
 
-        Text('Search')
+        Text(uiText('Search', '搜索'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
@@ -299,7 +301,7 @@ export struct SettingsView {
             .onChange((value: string) => {
               this.engineDraft = value;
             })
-          Button('Save')
+          Button(uiText('Save', '保存'))
             .fontSize(13)
             .height(38)
             .backgroundColor('#243043')
@@ -310,7 +312,7 @@ export struct SettingsView {
         }
         .width('100%')
 
-        Text('Local account')
+        Text(uiText('Local account', '本地账户'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
@@ -320,7 +322,7 @@ export struct SettingsView {
             .fontSize(13)
             .fontColor('#C9C9DE')
             .layoutWeight(1)
-          Button('Export')
+          Button(uiText('Export', '导出'))
             .fontSize(12)
             .height(32)
             .backgroundColor('#1C1C26')
@@ -328,7 +330,7 @@ export struct SettingsView {
             .onClick(() => {
               this.onExportData();
             })
-          Button('Import')
+          Button(uiText('Import', '导入'))
             .fontSize(12)
             .height(32)
             .backgroundColor('#1C1C26')
@@ -339,7 +341,7 @@ export struct SettingsView {
         }
         .width('100%')
 
-        Text('Engine')
+        Text(uiText('Engine', '引擎'))
           .fontSize(12)
           .fontColor('#8A8AA3')
           .width('100%')
@@ -359,7 +361,7 @@ export struct SettingsView {
         .backgroundColor('#15151F')
         .borderRadius(8)
 
-        Button('Open Gecko diagnostics')
+        Button(uiText('Open Gecko diagnostics', '打开 Gecko 诊断'))
           .fontSize(13)
           .width('100%')
           .height(40)
@@ -370,7 +372,7 @@ export struct SettingsView {
             this.onOpenDiagnostics();
           })
 
-        Button('Run DRM capability probe')
+        Button(uiText('Run DRM capability probe', '运行 DRM 能力探测'))
           .fontSize(13)
           .width('100%')
           .height(40)

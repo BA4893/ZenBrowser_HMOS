@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "面向 HarmonyOS PC 的 Zen 浏览器"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "基于 Gecko 引擎的 Zen 风格浏览器"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Zen 浏览器"
+    }
+  ]
+}

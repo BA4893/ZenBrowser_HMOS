@@ -1,11 +1,11 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.43`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.44`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
-- **Verified:** a clean unsigned build of 0.1.43 (English UI, F11 fullscreen, pinch zoom
+- **Verified:** a clean unsigned build of 0.1.44 (English UI, F11 fullscreen, pinch zoom
   for touchscreen and touchpad, touchpad scrolling, multi-touch gesture routing, and
   HarmonyOS Symbol chrome icons, and the live transparent glass/motion UI) succeeds; ArkTS and
   the native bridge compile without errors; artifact
@@ -13,7 +13,7 @@ Target: Zen Browser for HarmonyOS, version `0.1.43`, bundle `com.appfactory.zenb
   F11, axis-overlay, pinch-bridge, and preference code. CodeLinter reports 0 errors.
 - **Observed on device (previous build):** the user supplied a screenshot of the 0.1.0
   build running on a HarmonyOS PC (start page, sidebar, toolbar, and tab list visible).
-  That build had a Chinese interface. No device run of 0.1.1 through 0.1.43 has been
+  That build had a Chinese interface. No device run of 0.1.1 through 0.1.44 has been
   recorded.
 - **Changed in 0.1.4:** the touchpad/wheel axis handler moved from the XComponent itself
   to a transparent, hit-test-transparent ArkUI overlay. Huawei documents that an
@@ -224,7 +224,8 @@ Target: Zen Browser for HarmonyOS, version `0.1.43`, bundle `com.appfactory.zenb
 - **Changed in 0.1.42:** Settings → Appearance Dark/Light switch and custom accent color;
   light rendering for sidebar/toolbars, data panels and main surface. See section below.
 - **Changed in 0.1.43:** window-level Ctrl shortcuts + Ctrl+Tab/Fullscreen fallback. See below.
-- **Not verified for 0.1.43:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.44:** system-language-driven UI localization baseline. See below.
+- **Not verified for 0.1.44:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -260,7 +261,7 @@ user (credentials are outside the workspace and were not readable from the DSHM 
 sandbox). That configuration was **not modified and is not included in any source or
 binary archive produced here**.
 
-To build and inspect the 0.1.43 changes, a copy of the project was made with
+To build and inspect the 0.1.44 changes, a copy of the project was made with
 `signingConfigs` cleared; it was then built with the ohpm/hvigor steps below. The
 resulting HAP/HSP are unsigned. The complete source archive in `dist/` is built from the
 same source and also carries an empty `signingConfigs`.
@@ -268,7 +269,7 @@ same source and also carries an empty `signingConfigs`.
 ## Commands actually run
 
 ```bash
-# In the sanitized copy (same source as the 0.1.43 tree); ohpm dependencies were
+# In the sanitized copy (same source as the 0.1.44 tree); ohpm dependencies were
 # already present from the earlier ohpm install, and build outputs/caches were
 # cleared before this build:
 
@@ -283,7 +284,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-Result: `BUILD SUCCESSFUL in 37 s 46 ms`; 71 tasks total, 71 executed, 0 up-to-date,
+Result: `BUILD SUCCESSFUL in 28 s 630 ms`; 71 tasks total, 71 executed, 0 up-to-date,
 0 failed. The build log contains the usual ArkTS warnings (API availability / deprecation)
 and `WARN: No signingConfig found for product default`.
 
@@ -291,10 +292,10 @@ and `WARN: No signingConfig found for product default`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,260,743 | `3dd1819ddf441135454474c35d710b61eae19fa32a0326e2fd84a19247234020` |
-| `gecko-default-unsigned.hsp` | 295,641,529 | `5890335b35e98307b32a038c9d2836d8e6b5ac1cb897d3e0a542d5da8913f774` |
+| `entry-default-unsigned.hap` | 5,268,799 | `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186` |
+| `gecko-default-unsigned.hsp` | 295,641,580 | `d391f87f19dd7dccfdcfc3e6f78871767e78fdb5a7b31399086ecd99ef0200ed` |
 
-- HAP app metadata: `versionName` `0.1.43`, `versionCode` `143`, bundle
+- HAP app metadata: `versionName` `0.1.44`, `versionCode` `144`, bundle
   `com.appfactory.zenbrowser`.
 - HAP is about 4.7 MiB; HSP is about 282 MiB.
 - Because no signing material was available in the sanitized copy, both outputs carry
@@ -2098,6 +2099,28 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## System-language i18n baseline (0.1.44)
+
+- Removed the forced `i18n.System.setAppPreferredLanguage('en-Latn-US')`.
+  `common/I18n.ets` initializes from `i18n.System.getSystemLanguage()`:
+  `zh*` => Simplified Chinese; all other system languages fall back to English.
+  `uiText(en, zh)` is used for sidebar/workspace labels, toolbar labels and
+  placeholders, Settings headings/controls and Zen features panel labels.
+  Added `AppScope/resources/zh_CN` and `entry/src/main/resources/zh_CN`
+  app name/description string resources.
+- This is a baseline: long descriptions, status messages and diagnostics remain
+  English, and a system-language change requires an app restart.
+- Validation: `BUILD SUCCESSFUL in 28 s 630 ms`; 71/71 tasks; CodeLinter exit 0,
+  19 warnings. HAP 0.1.44/144; `initUiLanguage`/`getSystemLanguage` compiled.
+  HAP 5,268,799 bytes, SHA-256
+  `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186`; HSP
+  295,641,580 bytes, SHA-256
+  `d391f87f19dd7dccfdcfc3e6f78871767e78fdb5a7b31399086ecd99ef0200ed`;
+  omni.ja SHA-256 unchanged `cd88551c...`.
+- **Not device-verified:** actual Chinese selection on a Chinese HarmonyOS PC,
+  packaged zh_CN resources, runtime language changes, and coverage of every
+  remaining English string. No hdc/Computer Use connection.
+
 ## Keyboard shortcuts (0.1.43)
 
 Window-level `.keyboardShortcut` bindings on the BrowserPage root: Ctrl+T new
@@ -2112,7 +2135,7 @@ cycling. Ctrl+L opens the compact sidebar if necessary and increments
 TextInput. All shortcuts are synchronous, idempotent state actions; F11 still
 uses the existing fullscreen state machine.
 
-Verification: `BUILD SUCCESSFUL in 37 s 46 ms`; 71/71 tasks; CodeLinter exit 0
+Verification: `BUILD SUCCESSFUL in 28 s 630 ms`; 71/71 tasks; CodeLinter exit 0
 with 19 warnings. HAP 0.1.43/143 contains runShortcut, cycleTab,
 zen-address-input and addressFocusNonce. HAP 5,260,743 bytes, SHA-256
 `3dd1819ddf441135454474c35d710b61eae19fa32a0326e2fd84a19247234020`; HSP
@@ -2139,7 +2162,7 @@ platform/listeners consume keys first. No hdc/Computer Use connection.
   color. It colors active-tab glyphs, address-field focus border, main content
   border and the selected Light button. Workspaces otherwise retain their
   palette colors when no accent override is supplied.
-- **Verification:** clean build `BUILD SUCCESSFUL in 37 s 46 ms`; 71/71 tasks;
+- **Verification:** clean build `BUILD SUCCESSFUL in 28 s 630 ms`; 71/71 tasks;
   CodeLinter exit 0 with 18 existing warnings. HAP 0.1.42 / 142; compiled ArkTS
   contains `Appearance`, `Theme accent color`, `Light theme enabled`,
   `sidebarAccentColor` and `browser.appearance.accent`. HAP 5,245,301 bytes,

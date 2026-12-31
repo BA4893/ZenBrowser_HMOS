@@ -6,6 +6,8 @@
  * the port's bookmark / compact-mode / private-mode actions.
  */
 
+import { uiText } from '../common/I18n';
+
 @Component
 export struct ZenToolbar {
   @Prop @Watch('onUrlChanged') url: string = '';
@@ -131,14 +133,14 @@ export struct ZenToolbar {
     // not in a separate horizontal strip over the page.
     Column({ space: 6 }) {
       Row({ space: 2 }) {
-        this.navButton($r('sys.symbol.chevron_left'), 'Back', this.canGoBack, () => {
+        this.navButton($r('sys.symbol.chevron_left'), uiText('Back', '后退'), this.canGoBack, () => {
           this.onBack();
         })
-        this.navButton($r('sys.symbol.chevron_right'), 'Forward', this.canGoForward, () => {
+        this.navButton($r('sys.symbol.chevron_right'), uiText('Forward', '前进'), this.canGoForward, () => {
           this.onForward();
         })
         this.navButton(this.loading ? $r('sys.symbol.xmark') : $r('sys.symbol.arrow_clockwise'),
-          this.loading ? 'Stop loading' : 'Reload', true, () => {
+          this.loading ? uiText('Stop loading', '停止加载') : uiText('Reload', '重新加载'), true, () => {
             if (this.loading) {
               this.onStop();
             } else {
@@ -146,14 +148,14 @@ export struct ZenToolbar {
             }
           })
         Blank()
-        this.toolButton($r('sys.symbol.star'), 'Bookmark this page', false, () => {
+        this.toolButton($r('sys.symbol.star'), uiText('Bookmark this page', '将此页加入书签'), false, () => {
           this.onBookmark();
         })
-        this.toolButton($r('sys.symbol.close_sidebar'), 'Enter compact mode', false, () => {
+        this.toolButton($r('sys.symbol.close_sidebar'), uiText('Enter compact mode', '进入紧凑模式'), false, () => {
           this.onToggleCompact();
         })
         this.toolButton($r('sys.symbol.private_browsing_mode'),
-          this.privateMode ? 'Exit private mode' : 'Enter private mode', this.privateMode, () => {
+          this.privateMode ? uiText('Exit private mode', '退出隐私模式') : uiText('Enter private mode', '进入隐私模式'), this.privateMode, () => {
             this.onTogglePrivate();
           })
       }
@@ -167,7 +169,7 @@ export struct ZenToolbar {
           .fontColor([this.privateMode ? '#F1A4B3' : '#B4ADA4'])
           .fontWeight(FontWeight.Medium)
           .margin({ left: 11 })
-        TextInput({ text: this.draft, placeholder: this.privateMode ? 'Private browsing · Search or enter address' : 'Search or enter address' })
+        TextInput({ text: this.draft, placeholder: this.privateMode ? uiText('Private browsing · Search or enter address', '隐私浏览 · 搜索或输入网址') : uiText('Search or enter address', '搜索或输入网址') })
           .id('zen-address-input')
           .fontSize(13)
           .fontColor('#F7F1E7')

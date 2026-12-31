@@ -14,6 +14,7 @@
 import { TabChip } from '../model/BrowserModels';
 import { WorkspaceModel, WorkspacePalette } from '../model/WorkspaceModels';
 import { ZenToolbar } from './ZenToolbar';
+import { uiText } from '../common/I18n';
 
 export const ZEN_SIDEBAR_WIDTH: number = 280;
 
@@ -135,12 +136,12 @@ export struct ZenSidebar {
 
   private tabCountLabel(count: number): string {
     if (count === 0) {
-      return 'No tabs';
+      return uiText('No tabs', '无标签页');
     }
     if (count === 1) {
-      return '1 tab';
+      return uiText('1 tab', '1 个标签页');
     }
-    return `${count} tabs`;
+    return uiText(`${count} tabs`, `${count} 个标签页`);
   }
 
   private isDefaultTitle(title: string): boolean {
@@ -154,7 +155,7 @@ export struct ZenSidebar {
     if (tab.url.length > 0 && tab.url !== 'about:newtab') {
       return tab.url;
     }
-    return 'New Tab';
+    return uiText('New Tab', '新标签页');
   }
 
   private glyphOf(tab: TabChip): string {
@@ -185,7 +186,7 @@ export struct ZenSidebar {
   private submitNewWorkspace(): void {
     const name: string = this.nameDraft.trim();
     if (name.length === 0) {
-      this.nameError = 'Enter a workspace name';
+      this.nameError = uiText('Enter a workspace name', '请输入工作区名称');
       return;
     }
     if (name.length > 24) {
@@ -194,7 +195,7 @@ export struct ZenSidebar {
     }
     for (let index = 0; index < this.workspaces.length; index++) {
       if (this.workspaces[index].name.toLowerCase() === name.toLowerCase()) {
-        this.nameError = 'A workspace with that name already exists';
+        this.nameError = uiText('A workspace with that name already exists', '已存在同名工作区');
         return;
       }
     }
@@ -288,12 +289,12 @@ export struct ZenSidebar {
   switcher() {
     Column() {
       Row() {
-        Text('Workspaces')
+        Text(uiText('Workspaces', '工作区'))
           .fontSize(12)
           .fontColor(COLOR_MUTED)
           .letterSpacing(0.6)
         Blank()
-        Text('Done')
+        Text(uiText('Done', '完成'))
           .fontSize(12)
           .fontColor(COLOR_TEXT)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
@@ -373,11 +374,11 @@ export struct ZenSidebar {
 
       if (this.addMode) {
         Column({ space: 8 }) {
-          Text('New workspace')
+          Text(uiText('New workspace', '新建工作区'))
             .fontSize(11)
             .fontColor(COLOR_MUTED)
             .width('100%')
-          TextInput({ text: this.nameDraft, placeholder: 'Workspace name' })
+          TextInput({ text: this.nameDraft, placeholder: uiText('Workspace name', '工作区名称') })
             .fontSize(13)
             .fontColor(COLOR_TEXT)
             .placeholderColor('#77776F')
@@ -398,7 +399,7 @@ export struct ZenSidebar {
               .width('100%')
           }
           Row({ space: 8 }) {
-            Button('Cancel')
+            Button(uiText('Cancel', '取消'))
               .fontSize(12)
               .height(32)
               .layoutWeight(1)
@@ -410,7 +411,7 @@ export struct ZenSidebar {
                 this.nameDraft = '';
                 this.nameError = '';
               })
-            Button('Create')
+            Button(uiText('Create', '创建'))
               .fontSize(12)
               .height(32)
               .layoutWeight(1)
@@ -433,7 +434,7 @@ export struct ZenSidebar {
                 .fontSize(14)
                 .fontColor(['#D7D5CA'])
                 .fontWeight(FontWeight.Medium)
-              Text('New workspace')
+              Text(uiText('New workspace', '新建工作区'))
                 .fontSize(12)
                 .fontColor('#D7D5CA')
             }
@@ -593,7 +594,7 @@ export struct ZenSidebar {
                 .fontColor(['#B9B5A9'])
                 .fontWeight(FontWeight.Medium)
                 .width(22)
-              Text('New Tab')
+              Text(uiText('New Tab', '新标签页'))
                 .fontSize(13)
                 .fontColor('#C4C1C8')
                 .layoutWeight(1)
@@ -622,17 +623,17 @@ export struct ZenSidebar {
             .margin({ bottom: 2 })
 
           Row({ space: 2 }) {
-            this.panelItem($r('sys.symbol.bookmark'), 'Bookmarks', 'bookmarks')
-            this.panelItem($r('sys.symbol.clock'), 'History', 'history')
-            this.panelItem($r('sys.symbol.download'), 'Downloads', 'downloads')
-            this.panelItem($r('sys.symbol.star'), 'Zen features', 'zen')
-            this.panelItem($r('sys.symbol.gearshape'), 'Settings', 'settings')
+            this.panelItem($r('sys.symbol.bookmark'), uiText('Bookmarks', '书签'), 'bookmarks')
+            this.panelItem($r('sys.symbol.clock'), uiText('History', '历史'), 'history')
+            this.panelItem($r('sys.symbol.download'), uiText('Downloads', '下载'), 'downloads')
+            this.panelItem($r('sys.symbol.star'), uiText('Zen features', 'Zen 功能'), 'zen')
+            this.panelItem($r('sys.symbol.gearshape'), uiText('Settings', '设置'), 'settings')
             Blank()
             this.footerAction($r('sys.symbol.magnifyingglass'),
-              this.findVisible ? 'Close find in page' : 'Find in page', this.findVisible, () => {
+              this.findVisible ? uiText('Close find in page', '关闭页面内查找') : uiText('Find in page', '页面内查找'), this.findVisible, () => {
                 this.onToggleFind();
               })
-            this.footerAction($r('sys.symbol.keyboard'), 'Webpage input', false, () => {
+            this.footerAction($r('sys.symbol.keyboard'), uiText('Webpage input', '网页输入'), false, () => {
               this.onOpenInput();
             })
           }
@@ -647,7 +648,7 @@ export struct ZenSidebar {
                 .fontColor(['#C1BEB2'])
                 .fontWeight(FontWeight.Medium)
             }
-            .accessibilityText('Zoom out')
+            .accessibilityText(uiText('Zoom out', '缩小'))
             .width(26)
             .height(24)
             .padding(0)
@@ -667,7 +668,7 @@ export struct ZenSidebar {
                 .fontColor(['#C1BEB2'])
                 .fontWeight(FontWeight.Medium)
             }
-            .accessibilityText('Zoom in')
+            .accessibilityText(uiText('Zoom in', '放大'))
             .width(26)
             .height(24)
             .padding(0)

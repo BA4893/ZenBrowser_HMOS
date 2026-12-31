@@ -2,6 +2,8 @@
  * Zen's side features: a right-hand Split View / Glance preview, a CSS-based
  * Zen Mods editor, local Sync snapshots, and the AMO entry point.
  */
+import { uiText } from '../common/I18n';
+
 @Component
 export struct ZenFeaturesView {
   @Prop currentUrl: string = '';
@@ -41,13 +43,13 @@ export struct ZenFeaturesView {
   build() {
     Scroll() {
       Column({ space: 10 }) {
-        Text('Zen features')
+        Text(uiText('Zen features', 'Zen 功能'))
           .fontSize(17)
           .fontWeight(FontWeight.Medium)
           .fontColor('#F2ECDF')
           .width('100%')
 
-        Text('Split View and Glance')
+        Text(uiText('Split View and Glance', '分屏视图与 Glance'))
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
           .fontColor('#CFE0FF')
@@ -65,7 +67,7 @@ export struct ZenFeaturesView {
             this.urlDraft = value;
           })
         Row({ space: 8 }) {
-          Button('Open Split View')
+          Button(uiText('Open Split View', '打开分屏视图'))
             .fontSize(11)
             .height(32)
             .backgroundColor('#2A3550')
@@ -73,7 +75,7 @@ export struct ZenFeaturesView {
             .onClick(() => {
               this.onOpenPane('split', this.targetUrl());
             })
-          Button('Open Glance')
+          Button(uiText('Open Glance', '打开 Glance'))
             .fontSize(11)
             .height(32)
             .backgroundColor('#2A3550')
@@ -82,7 +84,7 @@ export struct ZenFeaturesView {
               this.onOpenPane('glance', this.targetUrl());
             })
           if (this.paneMode !== 'none') {
-            Button('Close pane')
+            Button(uiText('Close pane', '关闭侧栏'))
               .fontSize(11)
               .height(32)
               .backgroundColor('#2A2A3A')
@@ -104,7 +106,7 @@ export struct ZenFeaturesView {
 
         Divider().strokeWidth(1).color('#1FFFFFFF')
 
-        Text('Zen Mods · custom page CSS')
+        Text(uiText('Zen Mods · custom page CSS', 'Zen Mods · 自定义页面 CSS'))
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
           .fontColor('#CFE0FF')
@@ -122,7 +124,7 @@ export struct ZenFeaturesView {
             this.cssDraft = value;
           })
         Row({ space: 8 }) {
-          Button('Apply to active page')
+          Button(uiText('Apply to active page', '应用于当前页面'))
             .fontSize(11)
             .height(32)
             .backgroundColor('#2A3550')
@@ -130,7 +132,7 @@ export struct ZenFeaturesView {
             .onClick(() => {
               this.onApplyMods(this.cssDraft);
             })
-          Button('Remove mods')
+          Button(uiText('Remove mods', '移除 Mods'))
             .fontSize(11)
             .height(32)
             .backgroundColor('#2A2A3A')
@@ -143,7 +145,7 @@ export struct ZenFeaturesView {
 
         Divider().strokeWidth(1).color('#1FFFFFFF')
 
-        Text('Zen Sync · local snapshots')
+        Text(uiText('Zen Sync · local snapshots', 'Zen Sync · 本地快照'))
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
           .fontColor('#CFE0FF')
@@ -153,7 +155,7 @@ export struct ZenFeaturesView {
           .fontColor('#8A8AA3')
           .width('100%')
         Row({ space: 8 }) {
-          Button('Export snapshot')
+          Button(uiText('Export snapshot', '导出快照'))
             .fontSize(11)
             .height(32)
             .backgroundColor('#2A3550')
@@ -161,7 +163,7 @@ export struct ZenFeaturesView {
             .onClick(() => {
               this.onExportSync();
             })
-          Button('Import snapshot')
+          Button(uiText('Import snapshot', '导入快照'))
             .fontSize(11)
             .height(32)
             .backgroundColor('#2A3550')
@@ -182,7 +184,7 @@ export struct ZenFeaturesView {
 
         Divider().strokeWidth(1).color('#1FFFFFFF')
 
-        Text('Extension store')
+        Text(uiText('Extension store', '扩展商店'))
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
           .fontColor('#CFE0FF')
@@ -191,7 +193,7 @@ export struct ZenFeaturesView {
           .fontSize(10)
           .fontColor('#8A8AA3')
           .width('100%')
-        Button('Open addons.mozilla.org')
+        Button(uiText('Open addons.mozilla.org', '打开 addons.mozilla.org'))
           .fontSize(11)
           .height(32)
           .backgroundColor('#2A3550')

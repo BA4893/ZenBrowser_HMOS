@@ -8,7 +8,7 @@ import { GeckoViewBoot, GeckoViewHandlers } from 'gecko';
 import { GeckoEngine } from 'gecko';
 import { SessionStore } from '../service/SessionStore';
 import { SettingsRepository } from '../data/SettingsRepository';
-import { i18n } from '@kit.LocalizationKit';
+import { initUiLanguage } from '../common/I18n';
 
 const DOMAIN = 0x0000;
 
@@ -78,13 +78,10 @@ export default class EntryAbility extends UIAbility {
     } catch (err) {
       hilog.warn(DOMAIN, 'ZenLogin', 'ArkWeb preinit failed: %{public}s', JSON.stringify(err));
     }
-    // This build ships an English UI. Setting the app-preferred language keeps
-    // HarmonyOS resources and system-provided pickers in English as well.
-    try {
-      i18n.System.setAppPreferredLanguage('en-Latn-US');
-    } catch (err) {
-      hilog.warn(DOMAIN, 'ZenI18n', 'Failed to set AppPreferredLanguage: %{public}s', JSON.stringify(err));
-    }
+    // Follow the HarmonyOS PC system language. The lightweight UI dictionary
+    // currently has English (fallback) and Simplified Chinese; system-provided
+    // pickers and localized resources also follow the system locale.
+    initUiLanguage();
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     } catch (err) {

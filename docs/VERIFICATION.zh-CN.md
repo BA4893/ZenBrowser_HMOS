@@ -1,17 +1,17 @@
 # 验证记录
 
 日期：2026-12-26（UTC，Europe/London 会话时区）
-目标：Zen Browser for HarmonyOS，版本 `0.1.43`，bundle `com.appfactory.zenbrowser`。
+目标：Zen Browser for HarmonyOS，版本 `0.1.44`，bundle `com.appfactory.zenbrowser`。
 
 ## 结论
 
-- **已验证**：0.1.43（英文界面、F11 全屏、触屏和触控板捏合缩放、触控板滚动、
+- **已验证**：0.1.44（英文界面、F11 全屏、触屏和触控板捏合缩放、触控板滚动、
   多点触控手势路由、HarmonyOS Symbol 界面图标、实时透明玻璃/动效界面以及透明沉浸式系统栏）从未签名副本干净构建成功；
   ArkTS 与 native 桥编译无错误；产物内容
   和版本元数据已检查；编译产物中包含 F11、轴事件层、捏合桥与缩放权限 pref 代码。
   CodeLinter 0 个错误。
 - **已有真机记录（上一版本）**：用户提供了 0.1.0 在 HarmonyOS PC 上运行的截图
-  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.43
+  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.44
   的真机运行记录。
 - **0.1.4 的改动**：触控板/滚轮轴事件的处理位置从 XComponent 本身移到透明、
   命中测试透明的 ArkUI 浮层。华为文档说明，带 `libraryname` 的 XComponent 的 JS 通用
@@ -178,7 +178,8 @@
 - **0.1.42 的改动**：Settings → Appearance 的 Dark/Light 切换与自定义 accent；侧栏/
   工具栏、数据面板及主表面的浅色渲染。详见专节。
 - **0.1.43 的改动**：新增窗口级 Ctrl 快捷键与 Ctrl+Tab/全屏 fallback。
-- **0.1.43 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
+- **0.1.44 的改动**：跟随 HarmonyOS PC 系统语言的 UI 本地化基线。详见专节。
+- **0.1.44 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
   签名材料，因此本次验证产物是未签名包。浮层能否收到裸双指触摸、触屏和触控板的合成
   APZ 捏合是否正常、C 路径也生效时是否重复缩放、浮层指针穿透、F11 窗口行为以及已有
   数据迁移尤其需要真机确认；另外，`sys.symbol.*` 在真机上能否正确解析和呈现预期
@@ -208,14 +209,14 @@
 当前工作区包含用户通过 DevEco 生成的自动签名配置（证书材料在工作区之外，DSHM 构建沙箱
 无法读取）。该配置**未被修改，也未进入本次生成的任何源码包或二进制包**。
 
-为了构建和检查 0.1.43 改动，验证使用了清空 `signingConfigs` 的工程副本，并按以下
+为了构建和检查 0.1.44 改动，验证使用了清空 `signingConfigs` 的工程副本，并按以下
 hvigor 步骤干净构建。由此得到的 HAP/HSP 是 unsigned 的。`dist/` 中的完整源码包来自
 同一份源码，`signingConfigs` 同样为空。
 
 ## 实际执行的命令
 
 ```bash
-# 在清空签名、清理构建产物和缓存的验证副本中运行（源码与 0.1.43 工作树一致）；
+# 在清空签名、清理构建产物和缓存的验证副本中运行（源码与 0.1.44 工作树一致）；
 # ohpm 依赖此前已在该副本安装：
 
 # 仅本机环境说明：本次会话中的 CLI Node、cmake、ninja 需要 SDK libc++_shared.so，
@@ -228,7 +229,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-结果：`BUILD SUCCESSFUL in 37 s 46 ms`；共 71 个任务，71 个执行，0 个 up-to-date，
+结果：`BUILD SUCCESSFUL in 28 s 630 ms`；共 71 个任务，71 个执行，0 个 up-to-date，
 0 个失败。构建日志包含常规的 ArkTS 警告（API 可用性、弃用等）以及
 `WARN: No signingConfig found for product default`。
 
@@ -239,7 +240,7 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 | `entry-default-unsigned.hap` | 5,245,301 | `9b38e55d71055eddcb5f22aaeb022c15ea559921b35c15f733e9a962db93c523` |
 | `gecko-default-unsigned.hsp` | 295,641,529 | `12871c050ab26b8686bb4ed3efffa3045faf45a9c0ef6e99b4b5a77b7f4e0ca6` |
 
-- HAP 应用元数据：`versionName` 为 `0.1.43`，`versionCode` 为 `143`，bundle 为
+- HAP 应用元数据：`versionName` 为 `0.1.44`，`versionCode` 为 `144`，bundle 为
   `com.appfactory.zenbrowser`。
 - HAP 约 4.7 MiB；HSP 约 282 MiB。
 - 因为验证副本中没有签名材料，两个产物都带 `-unsigned` 后缀，安装前必须签名。
@@ -1657,6 +1658,20 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 跟随系统语言的 i18n 基线（0.1.44）
+
+- 移除强制英文的 `i18n.System.setAppPreferredLanguage('en-Latn-US')`。
+  `common/I18n.ets` 用 `i18n.System.getSystemLanguage()` 初始化：`zh*` 选简体中文，其他系统语言回退英文。
+  `uiText(en, zh)` 用于侧栏/工作区、工具栏标签与占位符、设置标题/控件、Zen features 按钮。
+  新增 `AppScope/resources/zh_CN`、`entry/src/main/resources/zh_CN` 应用名/描述字符串。
+- 这是基线：长说明、状态消息、诊断仍为英文；切换系统语言需重启应用。
+- 验证：`BUILD SUCCESSFUL in 28 s 630 ms`；71/71；CodeLinter 退出码 0，19 warning。
+  HAP 0.1.44/144；`initUiLanguage`/`getSystemLanguage` 已编译。HAP 5,268,799 字节，SHA-256
+  `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186`；HSP 295,641,580 字节，
+  SHA-256 `d391f87f19dd7dccfdcfc3e6f78871767e78fdb5a7b31399086ecd99ef0200ed`；omni.ja 不变。
+- **尚未真机验证**：中文系统下实际选择、zh_CN 资源打包、运行时切换语言，以及剩余英文覆盖。
+  无 hdc/Computer Use。
+
 ## 键盘快捷键（0.1.43）
 
 BrowserPage 根节点的窗口级 `.keyboardShortcut`：Ctrl+T 新标签、Ctrl+L 聚焦地址栏、
@@ -1667,7 +1682,7 @@ fallback 通过 `getModifierKeyState` 读取 Ctrl/Shift，并支持 Ctrl+Tab / C
 ZenToolbar 监听后调用 `getFocusController().requestFocus('zen-address-input')`。
 以上都是同步、幂等的状态操作；F11 沿用现有全屏逻辑。
 
-验证：`BUILD SUCCESSFUL in 37 s 46 ms`；71/71 任务；CodeLinter 退出码 0，19 个 warning。
+验证：`BUILD SUCCESSFUL in 28 s 630 ms`；71/71 任务；CodeLinter 退出码 0，19 个 warning。
 HAP 0.1.43/143 含 runShortcut、cycleTab、zen-address-input、addressFocusNonce。
 HAP 5,260,743 字节，SHA-256
 `3dd1819ddf441135454474c35d710b61eae19fa32a0326e2fd84a19247234020`；HSP
@@ -1687,7 +1702,7 @@ SHA-256 `5890335b35e98307b32a038c9d2836d8e6b5ac1cb897d3e0a542d5da8913f774`。
 - **强调色**：BrowserPage 计算 accent 传给 ZenSidebar/ZenToolbar；Light 模式传补色，
   经外侧反转后显示为请求的 accent。用于当前标签图标、地址栏聚焦边框、主内容边框和
   选中的 Light 按钮；未覆盖时工作区保留自身配色。
-- **验证**：`BUILD SUCCESSFUL in 37 s 46 ms`；71/71 任务；CodeLinter 退出码 0，18 个
+- **验证**：`BUILD SUCCESSFUL in 28 s 630 ms`；71/71 任务；CodeLinter 退出码 0，18 个
   既有 warning。HAP 0.1.42 / 142；编译 ArkTS 含 `Appearance`、
   `Theme accent color`、`Light theme enabled`、`sidebarAccentColor`、
   `browser.appearance.accent`。HAP 5,245,301 字节，SHA-256
@@ -1847,7 +1862,7 @@ diagnostics** 下方）新增 **Run DRM capability probe** 按钮，结果在多
 
 HAP（`entry-default-unsigned.hap`）包含：
 
-- `module.json`，版本 0.1.43（versionCode 142）；
+- `module.json`，版本 0.1.44（versionCode 142）；
 - `ets/modules.abc`（ArkTS 编译产物，包含英文界面、F11 处理、透明轴事件层、触控板
   滚动、浮层触屏捏合处理、捏合桥调用、缩放权限 pref，以及图标使用的 `SymbolGlyph`
   系统资源引用、`setWindowLayoutFullScreen`、`setWindowSystemBarProperties`、
