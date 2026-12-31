@@ -10,9 +10,13 @@
 import nativePlayer, { WidevinePlayerConfig, WidevinePlayerSnapshot } from 'libwidevine_player.so';
 import { common } from '@kit.AbilityKit';
 import { display, router } from '@kit.ArkUI';
+import { hdrCapability } from '@kit.ArkGraphics2D';
+import { avSession as AVSessionManager } from '@kit.AVSessionKit';
+import { audio } from '@kit.AudioKit';
 import { http } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { GeckoEngine } from 'gecko';
 
 const WV_DOMAIN = 0x3206;
 const WV_TAG = 'ZenWidevine';
@@ -79,6 +83,8 @@ struct WidevinePlayerPage {
   @State private durationSec: number = 0;
   @State private videoWidth: number = 16;
   @State private videoHeight: number = 9;
+  @State private capabilityText: string = 'Reading AVCodec and HDR capabilities…';
+  @State private avSessionStatus: string = 'AVSession: not started';
 
   private xController: XComponentController = new XComponentController();
   private surfaceId: string = '';
@@ -90,6 +96,9 @@ struct WidevinePlayerPage {
   private storageDir: string = '';
   private disposed: boolean = false;
   private request: PlayerRequest | undefined = undefined;
+  private avSession: AVSessionManager.AVSession | undefined = undefined;
+  private audioSessionManager: audio.AudioSessionManager | undefined = undefined;
+  private lastAvStateKey: string = '';
   private readonly onDisplayChange = (_id: number): void => {
     this.reportOutputState();
   };
@@ -106,6 +115,8 @@ struct WidevinePlayerPage {
     } catch (error) {
       hilog.warn(WV_DOMAIN, WV_TAG, 'display observation unavailable');
     }
+    this.refreshCapabilities();
+    this.setupAudioSession();
   }
 
   aboutToDisappear(): void {
@@ -120,6 +131,8 @@ struct WidevinePlayerPage {
       display.off('captureStatusChange', this.onCaptureChange);
     } catch (error) {
     }
+    this.destroyAvSession();
+    this.releaseAudioSession();
     nativePlayer.cdmSetMessageCallback(null);
     this.destroyPlayer();
     if (this.drmSessionId.length > 0) {
@@ -153,6 +166,181 @@ struct WidevinePlayerPage {
       nativePlayer.cdmSetOutputState(state);
     } catch (error) {
     }
+  }
+
+  private async refreshCapabilities(): Promise<void> {
+    const lines: Array<string> = new Array<string>();
+    try {
+      const screen = display.getDefaultDisplaySync();
+      const formats: Array<hdrCapability.HDRFormat> = screen.hdrFormats;
+      let vivid: boolean = false;
+      let hdrNames: string = '';
+      for (let index = 0; index < formats.length; index++) {
+        let name: string = 'HDR';
+        if (formats[index] === hdrCapability.HDRFormat.VIDEO_HDR_VIVID) {
+          vivid = true;
+          name = 'HDR Vivid';
+        } else if (formats[index] === hdrCapability.HDRFormat.VIDEO_HDR10) {
+          name = 'HDR10';
+        } else if (formats[index] === hdrCapability.HDRFormat.VIDEO_HLG) {
+          name = 'HLG';
+        }
+        hdrNames += (hdrNames.length > 0 ? ', ' : '') + name;
+      }
+      lines.push(`Display HDR: ${hdrNames.length > 0 ? hdrNames : 'SDR only'} · HDR Vivid: ${vivid ? 'yes' : 'no'}`);
+    } catch (error) {
+      lines.push('Display HDR capability query failed.');
+    }
+    try {
+      let probe: string = GeckoEngine.codecProbe();
+      if (probe.length > 520) {
+        probe = probe.substring(0, 520);
+      }
+      lines.push(`AVCodec/Gecko decoder probe: ${probe.length > 0 ? probe : '(empty)'}`);
+    } catch (error) {
+      lines.push('AVCodec/Gecko decoder probe unavailable.');
+    }
+    try {
+      const devices = await audio.getAudioManager().getRoutingManager()
+        .getDevices(audio.DeviceFlag.OUTPUT_DEVICES_FLAG);
+      let deviceList: string = '';
+      for (let index = 0; index < devices.length; index++) {
+        deviceList += (deviceList.length > 0 ? ', ' : '') + `type=${devices[index].deviceType}`;
+      }
+      lines.push(`AudioKit outputs: ${deviceList.length > 0 ? deviceList : 'none'}`);
+    } catch (error) {
+      lines.push('AudioKit output query failed.');
+    }
+    this.capabilityText = lines.join('\n');
+  }
+
+  private async setupAudioSession(): Promise<void> {
+    try {
+      const manager: audio.AudioManager = audio.getAudioManager();
+      const sessionManager: audio.AudioSessionManager = manager.getSessionManager();
+      this.audioSessionManager = sessionManager;
+      sessionManager.setAudioSessionScene(audio.AudioSessionScene.AUDIO_SESSION_SCENE_MEDIA);
+      await sessionManager.activateAudioSession({
+        concurrencyMode: audio.AudioConcurrencyMode.CONCURRENCY_PAUSE_OTHERS
+      });
+      this.avSessionStatus = 'AudioKit: media session active (pause others)';
+    } catch (error) {
+      this.avSessionStatus = 'AudioKit: session activation unavailable';
+      hilog.warn(WV_DOMAIN, WV_TAG, 'AudioKit session setup failed');
+    }
+  }
+
+  private async releaseAudioSession(): Promise<void> {
+    const sessionManager: audio.AudioSessionManager | undefined = this.audioSessionManager;
+    this.audioSessionManager = undefined;
+    if (sessionManager === undefined) {
+      return;
+    }
+    try {
+      await sessionManager.deactivateAudioSession();
+    } catch (error) {
+      hilog.warn(WV_DOMAIN, WV_TAG, 'AudioKit session release failed');
+    }
+  }
+
+  private async setupAvSession(): Promise<void> {
+    if (this.avSession !== undefined) {
+      return;
+    }
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined;
+    if (!context) {
+      return;
+    }
+    try {
+      const session: AVSessionManager.AVSession =
+        await AVSessionManager.createAVSession(context, 'zen-widevine-player', 'video');
+      if (this.disposed) {
+        await session.destroy();
+        return;
+      }
+      this.avSession = session;
+      await session.setAVMetadata({
+        assetId: 'zen-widevine-player',
+        title: 'Zen native Widevine player',
+        artist: 'Zen Browser'
+      });
+      session.on('play', () => {
+        if (this.playerId > 0) {
+          nativePlayer.setPlaying(this.playerId, true);
+          this.playing = true;
+        }
+      });
+      session.on('pause', () => {
+        if (this.playerId > 0) {
+          nativePlayer.setPlaying(this.playerId, false);
+          this.playing = false;
+        }
+      });
+      session.on('stop', () => {
+        if (this.playerId > 0) {
+          nativePlayer.setPlaying(this.playerId, false);
+          this.playing = false;
+          nativePlayer.seek(this.playerId, 0);
+        }
+      });
+      session.on('seek', (timeMs: number) => {
+        if (this.playerId > 0) {
+          nativePlayer.seek(this.playerId, timeMs / 1000);
+        }
+      });
+      await session.activate();
+      this.avSessionStatus = 'AVSession: active (media controls ready)';
+    } catch (error) {
+      this.avSessionStatus = 'AVSession: unavailable';
+      hilog.warn(WV_DOMAIN, WV_TAG, 'AVSession setup failed');
+    }
+  }
+
+  private destroyAvSession(): void {
+    const session: AVSessionManager.AVSession | undefined = this.avSession;
+    this.avSession = undefined;
+    if (session !== undefined) {
+      session.destroy().catch((error: Object) => {
+        hilog.warn(WV_DOMAIN, WV_TAG, 'AVSession destroy failed');
+      });
+    }
+  }
+
+  private syncAvSession(snap: WidevinePlayerSnapshot): void {
+    const session: AVSessionManager.AVSession | undefined = this.avSession;
+    if (session === undefined) {
+      return;
+    }
+    let state: AVSessionManager.PlaybackState = AVSessionManager.PlaybackState.PLAYBACK_STATE_PREPARE;
+    if (snap.errorCode !== 0) {
+      state = AVSessionManager.PlaybackState.PLAYBACK_STATE_ERROR;
+    } else if (snap.completed) {
+      state = AVSessionManager.PlaybackState.PLAYBACK_STATE_COMPLETED;
+    } else if (snap.buffering || snap.seeking) {
+      state = AVSessionManager.PlaybackState.PLAYBACK_STATE_BUFFERING;
+    } else if (snap.playing) {
+      state = AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY;
+    } else if (snap.started) {
+      state = AVSessionManager.PlaybackState.PLAYBACK_STATE_PAUSE;
+    }
+    const posMs: number = Math.floor(snap.positionSec * 1000);
+    const stateKey: string = `${state}|${Math.floor(posMs / 1000)}`;
+    if (stateKey === this.lastAvStateKey) {
+      return;
+    }
+    this.lastAvStateKey = stateKey;
+    const playback: AVSessionManager.AVPlaybackState = {
+      state: state,
+      speed: 1,
+      position: { elapsedTime: posMs, updateTime: Date.now() },
+      bufferedTime: Math.floor(snap.bufferedSec * 1000),
+      duration: Math.floor(snap.durationSec * 1000),
+      videoWidth: this.videoWidth,
+      videoHeight: this.videoHeight
+    };
+    session.setAVPlaybackState(playback).catch((error: Object) => {
+      hilog.warn(WV_DOMAIN, WV_TAG, 'AVSession playback state update failed');
+    });
   }
 
   private async exchangeLicense(challengeB64: string): Promise<string> {
@@ -273,6 +461,8 @@ struct WidevinePlayerPage {
         this.errorMessage = 'Failed to create native player.';
         return;
       }
+      this.lastAvStateKey = '';
+      this.setupAvSession();
       this.status = 'Native Widevine player started.';
       nativePlayer.setEventCallback(this.playerId, () => {
         if (!this.disposed && this.playerId > 0) {
@@ -310,6 +500,7 @@ struct WidevinePlayerPage {
       this.videoWidth = snap.videoWidth;
       this.videoHeight = snap.videoHeight;
     }
+    this.syncAvSession(snap);
     if (snap.errorCode !== 0) {
       this.errorMessage = snap.errorMessage || `Player error ${snap.errorCode}`;
       return;
@@ -363,6 +554,12 @@ struct WidevinePlayerPage {
       } else {
         Text(this.status).fontSize(10).fontColor('#9A99A8').width('96%')
       }
+      Text(`${this.avSessionStatus}\n${this.capabilityText}`)
+        .fontSize(9)
+        .fontColor('#8A8AA3')
+        .width('96%')
+        .maxLines(4)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
       XComponent({
         id: 'zen_widevine_surface',
         type: XComponentType.SURFACE,
