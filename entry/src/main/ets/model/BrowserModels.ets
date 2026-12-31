@@ -95,14 +95,17 @@ export class TabChip {
   url: string = '';
   privateMode: boolean = false;
   workspaceId: string = '';
+  loading: boolean = false;
 
-  static of(id: string, title: string, url: string, privateMode: boolean, workspaceId: string): TabChip {
+  static of(id: string, title: string, url: string, privateMode: boolean, workspaceId: string,
+    loading: boolean = false): TabChip {
     const chip = new TabChip();
     chip.id = id;
     chip.title = title;
     chip.url = url;
     chip.privateMode = privateMode;
     chip.workspaceId = workspaceId;
+    chip.loading = loading;
     return chip;
   }
 }

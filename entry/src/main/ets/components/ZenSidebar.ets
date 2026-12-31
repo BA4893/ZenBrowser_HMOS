@@ -559,6 +559,13 @@ export struct ZenSidebar {
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .layoutWeight(1)
+                if (tab.loading) {
+                  LoadingProgress()
+                    .width(16)
+                    .height(16)
+                    .color(tab.id === this.activeTabId ? '#6B6254' : '#C4C1C8')
+                    .accessibilityText(uiText('Loading page', '页面加载中'))
+                }
                 SymbolGlyph($r('sys.symbol.xmark'))
                   .fontSize(13)
                   .fontColor([tab.id === this.activeTabId ? '#6B6254' : '#7C7A84'])
@@ -588,7 +595,7 @@ export struct ZenSidebar {
               .onClick(() => {
                 this.selectTab(tab.id);
               })
-            }, (tab: TabChip) => `${tab.id}|${tab.title}|${tab.url}|${tab.id === this.activeTabId}`)
+            }, (tab: TabChip) => `${tab.id}|${tab.title}|${tab.url}|${tab.id === this.activeTabId}|${tab.loading}`)
 
             Row({ space: 8 }) {
               SymbolGlyph($r('sys.symbol.plus'))

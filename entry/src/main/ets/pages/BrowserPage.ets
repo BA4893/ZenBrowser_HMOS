@@ -2094,7 +2094,8 @@ struct BrowserPage {
       if (this.popupTabIds.has(model.id)) {
         continue;
       }
-      chips.push(TabChip.of(model.id, model.title, model.url, model.isPrivate, model.workspaceId));
+      chips.push(TabChip.of(model.id, model.title, model.url, model.isPrivate, model.workspaceId,
+        model.loadingState === LoadingState.LOADING));
     }
     this.tabs = chips;
     this.activeTabId = this.viewModel.getActiveTabId();
