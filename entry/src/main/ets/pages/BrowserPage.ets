@@ -200,6 +200,8 @@ struct BrowserPage {
   private statusHideTimer: number = -1;
   @State private engineRenderReady: boolean = false;
   @StorageProp('zenWindowVisible') private windowVisible: boolean = true;
+  @StorageProp('zenAppForeground') private appForeground: boolean = true;
+  @StorageProp('zenWindowActive') private windowActive: boolean = true;
   @StorageProp('zenTitleButtonTop') private titleButtonTop: number = 0;
   @StorageProp('zenTitleButtonHeight') private titleButtonHeight: number = 0;
 
@@ -920,6 +922,10 @@ struct BrowserPage {
       return true;
     }
     return false;
+  }
+
+  private glassActive(): boolean {
+    return this.windowVisible && this.appForeground && this.windowActive;
   }
 
   private onStatusMessageChanged(): void {
@@ -2934,7 +2940,7 @@ struct BrowserPage {
     .width(38)
     .height(38)
     .backgroundColor('#80181B24')
-    .backdropBlur(this.windowVisible ? 20 : 0)
+    .backdropBlur(this.glassActive() ? 20 : 0)
     .border({ width: 1, color: '#2AFFFFFF' })
     .shadow({ radius: 18, color: '#55000000', offsetY: 5 })
     .borderRadius(19)
@@ -2960,7 +2966,7 @@ struct BrowserPage {
           .width('100%')
           .height('100%')
           .backgroundColor(Color.Transparent)
-          .backdropBlur(this.windowVisible ? 30 : 0)
+          .backdropBlur(this.glassActive() ? 30 : 0)
           .hitTestBehavior(HitTestMode.None)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       }
@@ -3029,7 +3035,7 @@ struct BrowserPage {
         .width('100%')
         .padding(8)
         .backgroundColor('#CC1A1D26')
-        .backdropBlur(this.windowVisible ? 26 : 0)
+        .backdropBlur(this.glassActive() ? 26 : 0)
         .borderRadius(18)
         .border({ width: 1, color: '#26FFFFFF' })
         .shadow({ radius: 30, color: '#66000000', offsetY: 12 })
@@ -3163,7 +3169,7 @@ struct BrowserPage {
             .constraintSize({ maxHeight: 420 })
             .scrollBar(BarState.Off)
             .backgroundColor('#E61B1D27')
-            .backdropBlur(this.windowVisible ? 32 : 0)
+            .backdropBlur(this.glassActive() ? 32 : 0)
             .border({ width: 1, color: '#26FFFFFF' })
             .borderRadius(18)
             .shadow({ radius: 30, color: '#66000000', offsetY: 12 })
@@ -3349,7 +3355,7 @@ struct BrowserPage {
         .width('100%')
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
         .backgroundColor('#CC1A1D26')
-        .backdropBlur(this.windowVisible ? 20 : 0)
+        .backdropBlur(this.glassActive() ? 20 : 0)
         .border({ width: 1, color: '#22FFFFFF' })
         .borderRadius(16)
         .shadow({ radius: 20, color: '#55000000', offsetY: 8 })
@@ -3365,7 +3371,7 @@ struct BrowserPage {
           .width('100%')
           .padding({ left: 14, right: 14, top: 6, bottom: 6 })
           .backgroundColor('#99181B24')
-          .backdropBlur(this.windowVisible ? 18 : 0)
+          .backdropBlur(this.glassActive() ? 18 : 0)
           .borderRadius(12)
           .margin({ top: 6 })
           .maxLines(2)

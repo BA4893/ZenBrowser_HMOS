@@ -43,6 +43,8 @@ export struct ZenSidebar {
   @Prop accentColor: string = '';
   @Prop addressFocusNonce: number = 0;
   @StorageProp('zenWindowVisible') private windowVisible: boolean = true;
+  @StorageProp('zenAppForeground') private appForeground: boolean = true;
+  @StorageProp('zenWindowActive') private windowActive: boolean = true;
 
   @State private switcherOpen: boolean = false;
   @State private addMode: boolean = false;
@@ -689,7 +691,7 @@ export struct ZenSidebar {
     .width(ZEN_SIDEBAR_WIDTH)
     .height('100%')
     .backgroundColor(COLOR_SIDEBAR)
-    .backdropBlur(this.windowVisible ? 30 : 0)
+    .backdropBlur(this.windowVisible && this.appForeground && this.windowActive ? 30 : 0)
     .border({ width: { right: 1 }, color: '#24FFFFFF' })
     .borderRadius({ topRight: 20, bottomRight: 20 })
     .clip(true)

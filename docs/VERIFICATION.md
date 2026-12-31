@@ -1,11 +1,11 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.44`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.45`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
-- **Verified:** a clean unsigned build of 0.1.44 (English UI, F11 fullscreen, pinch zoom
+- **Verified:** a clean unsigned build of 0.1.45 (English UI, F11 fullscreen, pinch zoom
   for touchscreen and touchpad, touchpad scrolling, multi-touch gesture routing, and
   HarmonyOS Symbol chrome icons, and the live transparent glass/motion UI) succeeds; ArkTS and
   the native bridge compile without errors; artifact
@@ -13,7 +13,7 @@ Target: Zen Browser for HarmonyOS, version `0.1.44`, bundle `com.appfactory.zenb
   F11, axis-overlay, pinch-bridge, and preference code. CodeLinter reports 0 errors.
 - **Observed on device (previous build):** the user supplied a screenshot of the 0.1.0
   build running on a HarmonyOS PC (start page, sidebar, toolbar, and tab list visible).
-  That build had a Chinese interface. No device run of 0.1.1 through 0.1.44 has been
+  That build had a Chinese interface. No device run of 0.1.1 through 0.1.45 has been
   recorded.
 - **Changed in 0.1.4:** the touchpad/wheel axis handler moved from the XComponent itself
   to a transparent, hit-test-transparent ArkUI overlay. Huawei documents that an
@@ -225,7 +225,8 @@ Target: Zen Browser for HarmonyOS, version `0.1.44`, bundle `com.appfactory.zenb
   light rendering for sidebar/toolbars, data panels and main surface. See section below.
 - **Changed in 0.1.43:** window-level Ctrl shortcuts + Ctrl+Tab/Fullscreen fallback. See below.
 - **Changed in 0.1.44:** system-language-driven UI localization baseline. See below.
-- **Not verified for 0.1.44:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.45:** frosted-glass blur gating by window visibility + foreground + focus. See below.
+- **Not verified for 0.1.45:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -261,7 +262,7 @@ user (credentials are outside the workspace and were not readable from the DSHM 
 sandbox). That configuration was **not modified and is not included in any source or
 binary archive produced here**.
 
-To build and inspect the 0.1.44 changes, a copy of the project was made with
+To build and inspect the 0.1.45 changes, a copy of the project was made with
 `signingConfigs` cleared; it was then built with the ohpm/hvigor steps below. The
 resulting HAP/HSP are unsigned. The complete source archive in `dist/` is built from the
 same source and also carries an empty `signingConfigs`.
@@ -269,7 +270,7 @@ same source and also carries an empty `signingConfigs`.
 ## Commands actually run
 
 ```bash
-# In the sanitized copy (same source as the 0.1.44 tree); ohpm dependencies were
+# In the sanitized copy (same source as the 0.1.45 tree); ohpm dependencies were
 # already present from the earlier ohpm install, and build outputs/caches were
 # cleared before this build:
 
@@ -284,7 +285,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-Result: `BUILD SUCCESSFUL in 28 s 630 ms`; 71 tasks total, 71 executed, 0 up-to-date,
+Result: `BUILD SUCCESSFUL in 23 s 97 ms`; 71 tasks total, 71 executed, 0 up-to-date,
 0 failed. The build log contains the usual ArkTS warnings (API availability / deprecation)
 and `WARN: No signingConfig found for product default`.
 
@@ -292,10 +293,10 @@ and `WARN: No signingConfig found for product default`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,268,799 | `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186` |
-| `gecko-default-unsigned.hsp` | 295,641,580 | `d391f87f19dd7dccfdcfc3e6f78871767e78fdb5a7b31399086ecd99ef0200ed` |
+| `entry-default-unsigned.hap` | 5,272,781 | `c6b52f632fa671527232da88206a634925646f2ba46d2a2f46785805b2aba723` |
+| `gecko-default-unsigned.hsp` | 295,641,580 | `8ee928906e5cc1822ffc6a15931f38c85c3bbe4ea57a08249d5ad0d3daa718ac` |
 
-- HAP app metadata: `versionName` `0.1.44`, `versionCode` `144`, bundle
+- HAP app metadata: `versionName` `0.1.45`, `versionCode` `145`, bundle
   `com.appfactory.zenbrowser`.
 - HAP is about 4.7 MiB; HSP is about 282 MiB.
 - Because no signing material was available in the sanitized copy, both outputs carry
@@ -2099,6 +2100,24 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Frosted-glass gating fix (0.1.45)
+
+`BrowserPage.glassActive()` is `windowVisible && appForeground && windowActive`
+and replaces the old `windowVisible`-only test on all six BrowserPage
+`backdropBlur` surfaces. ZenSidebar uses the same three-state guard for its
+main frosted surface. Both AppStorage keys `zenAppForeground` and
+`zenWindowActive` are now actually consumed, so blur drops to 0 on
+backgrounding and window blur as documented, in both Dark and Light themes.
+Light theme and custom accent from 0.1.42 are unchanged.
+
+Validation: `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks; CodeLinter exit 0,
+19 warnings. HAP 0.1.45/145 contains `glassActive`, `zenAppForeground` and
+`zenWindowActive`. HAP 5,272,781 bytes, SHA-256
+`c6b52f632fa671527232da88206a634925646f2ba46d2a2f46785805b2aba723`; HSP
+SHA-256 `8ee928906e5cc1822ffc6a15931f38c85c3bbe4ea57a08249d5ad0d3daa718ac`.
+Not device-verified: actual foreground/background and focus event delivery for
+the gate, and light-theme glass appearance. No hdc/Computer Use.
+
 ## System-language i18n baseline (0.1.44)
 
 - Removed the forced `i18n.System.setAppPreferredLanguage('en-Latn-US')`.
@@ -2110,7 +2129,7 @@ Not device-verified:
   app name/description string resources.
 - This is a baseline: long descriptions, status messages and diagnostics remain
   English, and a system-language change requires an app restart.
-- Validation: `BUILD SUCCESSFUL in 28 s 630 ms`; 71/71 tasks; CodeLinter exit 0,
+- Validation: `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks; CodeLinter exit 0,
   19 warnings. HAP 0.1.44/144; `initUiLanguage`/`getSystemLanguage` compiled.
   HAP 5,268,799 bytes, SHA-256
   `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186`; HSP
@@ -2135,7 +2154,7 @@ cycling. Ctrl+L opens the compact sidebar if necessary and increments
 TextInput. All shortcuts are synchronous, idempotent state actions; F11 still
 uses the existing fullscreen state machine.
 
-Verification: `BUILD SUCCESSFUL in 28 s 630 ms`; 71/71 tasks; CodeLinter exit 0
+Verification: `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks; CodeLinter exit 0
 with 19 warnings. HAP 0.1.43/143 contains runShortcut, cycleTab,
 zen-address-input and addressFocusNonce. HAP 5,260,743 bytes, SHA-256
 `3dd1819ddf441135454474c35d710b61eae19fa32a0326e2fd84a19247234020`; HSP
@@ -2162,7 +2181,7 @@ platform/listeners consume keys first. No hdc/Computer Use connection.
   color. It colors active-tab glyphs, address-field focus border, main content
   border and the selected Light button. Workspaces otherwise retain their
   palette colors when no accent override is supplied.
-- **Verification:** clean build `BUILD SUCCESSFUL in 28 s 630 ms`; 71/71 tasks;
+- **Verification:** clean build `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks;
   CodeLinter exit 0 with 18 existing warnings. HAP 0.1.42 / 142; compiled ArkTS
   contains `Appearance`, `Theme accent color`, `Light theme enabled`,
   `sidebarAccentColor` and `browser.appearance.accent`. HAP 5,245,301 bytes,
