@@ -3,6 +3,7 @@
     "pages/BrowserPage",
     "pages/GeckoPopupPage",
     "pages/WebLoginPopupPage",
+    "pages/WidevinePlayerPage",
     "pages/Index",
     "pages/JsSmokePage"
   ]

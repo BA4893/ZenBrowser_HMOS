@@ -26,6 +26,8 @@ export struct ZenFeaturesView {
   };
   onOpenExtensionStore: () => void = () => {
   };
+  onOpenWidevinePlayer: () => void = () => {
+  };
 
   @State private urlDraft: string = '';
   @State private cssDraft: string = '';
@@ -200,6 +202,25 @@ export struct ZenFeaturesView {
           .fontColor('#CFE0FF')
           .onClick(() => {
             this.onOpenExtensionStore();
+          })
+        Divider().strokeWidth(1).color('#1FFFFFFF')
+
+        Text('Native Widevine player (external mode)')
+          .fontSize(12)
+          .fontWeight(FontWeight.Medium)
+          .fontColor('#CFE0FF')
+          .width('100%')
+        Text('Open a separate CENC/fMP4 player page for direct stream descriptions, PSSH and license endpoints. Intended as a prompted fallback on Netflix, Disney+, Prime Video, Max/HBO, Apple TV and Spotify; it is not Gecko EME and requires a user-supplied patched libwidevinecdm.so.')
+          .fontSize(10)
+          .fontColor('#8A8AA3')
+          .width('100%')
+        Button('Open native Widevine player')
+          .fontSize(11)
+          .height(32)
+          .backgroundColor('#2A3550')
+          .fontColor('#CFE0FF')
+          .onClick(() => {
+            this.onOpenWidevinePlayer();
           })
       }
       .width('100%')

@@ -5,6 +5,11 @@
       "copyCodeResource": {
         "enable": false
       }
+    },
+    "nativeLib": {
+      "debugSymbol": {
+        "strip": false
+      }
     }
   },
   "buildOptionSet": [

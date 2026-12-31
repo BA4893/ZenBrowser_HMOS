@@ -6,6 +6,7 @@
   "author": "",
   "license": "",
   "dependencies": {
-    "gecko": "file:../gecko"
+    "gecko": "file:../gecko",
+    "libwidevine_player.so": "file:./src/main/cpp/types/libwidevine_player"
   }
 }

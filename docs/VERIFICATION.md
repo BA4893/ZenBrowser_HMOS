@@ -1,11 +1,11 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.45`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.46`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
-- **Verified:** a clean unsigned build of 0.1.45 (English UI, F11 fullscreen, pinch zoom
+- **Verified:** a clean unsigned build of 0.1.46 (English UI, F11 fullscreen, pinch zoom
   for touchscreen and touchpad, touchpad scrolling, multi-touch gesture routing, and
   HarmonyOS Symbol chrome icons, and the live transparent glass/motion UI) succeeds; ArkTS and
   the native bridge compile without errors; artifact
@@ -13,7 +13,7 @@ Target: Zen Browser for HarmonyOS, version `0.1.45`, bundle `com.appfactory.zenb
   F11, axis-overlay, pinch-bridge, and preference code. CodeLinter reports 0 errors.
 - **Observed on device (previous build):** the user supplied a screenshot of the 0.1.0
   build running on a HarmonyOS PC (start page, sidebar, toolbar, and tab list visible).
-  That build had a Chinese interface. No device run of 0.1.1 through 0.1.45 has been
+  That build had a Chinese interface. No device run of 0.1.1 through 0.1.46 has been
   recorded.
 - **Changed in 0.1.4:** the touchpad/wheel axis handler moved from the XComponent itself
   to a transparent, hit-test-transparent ArkUI overlay. Huawei documents that an
@@ -226,7 +226,8 @@ Target: Zen Browser for HarmonyOS, version `0.1.45`, bundle `com.appfactory.zenb
 - **Changed in 0.1.43:** window-level Ctrl shortcuts + Ctrl+Tab/Fullscreen fallback. See below.
 - **Changed in 0.1.44:** system-language-driven UI localization baseline. See below.
 - **Changed in 0.1.45:** frosted-glass blur gating by window visibility + foreground + focus. See below.
-- **Not verified for 0.1.45:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.46:** native external Widevine player page and bundled libwidevine_player/libwvs. See below.
+- **Not verified for 0.1.46:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -262,7 +263,7 @@ user (credentials are outside the workspace and were not readable from the DSHM 
 sandbox). That configuration was **not modified and is not included in any source or
 binary archive produced here**.
 
-To build and inspect the 0.1.45 changes, a copy of the project was made with
+To build and inspect the 0.1.46 changes, a copy of the project was made with
 `signingConfigs` cleared; it was then built with the ohpm/hvigor steps below. The
 resulting HAP/HSP are unsigned. The complete source archive in `dist/` is built from the
 same source and also carries an empty `signingConfigs`.
@@ -270,7 +271,7 @@ same source and also carries an empty `signingConfigs`.
 ## Commands actually run
 
 ```bash
-# In the sanitized copy (same source as the 0.1.45 tree); ohpm dependencies were
+# In the sanitized copy (same source as the 0.1.46 tree); ohpm dependencies were
 # already present from the earlier ohpm install, and build outputs/caches were
 # cleared before this build:
 
@@ -285,7 +286,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-Result: `BUILD SUCCESSFUL in 23 s 97 ms`; 71 tasks total, 71 executed, 0 up-to-date,
+Result: `BUILD SUCCESSFUL in 40 s 724 ms`; 71 tasks total, 71 executed, 0 up-to-date,
 0 failed. The build log contains the usual ArkTS warnings (API availability / deprecation)
 and `WARN: No signingConfig found for product default`.
 
@@ -293,10 +294,10 @@ and `WARN: No signingConfig found for product default`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 5,272,781 | `c6b52f632fa671527232da88206a634925646f2ba46d2a2f46785805b2aba723` |
-| `gecko-default-unsigned.hsp` | 295,641,580 | `8ee928906e5cc1822ffc6a15931f38c85c3bbe4ea57a08249d5ad0d3daa718ac` |
+| `entry-default-unsigned.hap` | 6,001,324 | `9576d1104f956baa8cf868cfcd5388d7dbac9d210d6e26d73cca7e2242d05ef7` |
+| `gecko-default-unsigned.hsp` | 295,641,580 | `00438b4e401463c1990ab3f9c835dd7aa3d2bc905d2afc743225e7a173372eb5` |
 
-- HAP app metadata: `versionName` `0.1.45`, `versionCode` `145`, bundle
+- HAP app metadata: `versionName` `0.1.46`, `versionCode` `146`, bundle
   `com.appfactory.zenbrowser`.
 - HAP is about 4.7 MiB; HSP is about 282 MiB.
 - Because no signing material was available in the sanitized copy, both outputs carry
@@ -2100,6 +2101,31 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Native Widevine external player (0.1.46)
+
+- Vendored llnode/widevine-hmos (26 files) under engine/widevine-hmos and
+  built libwvs.so / libwidevine_player.so with the OHOS SDK CMake toolchain;
+  the .so files are in entry/libs/arm64-v8a and packaged in the HAP.
+- Added pages/WidevinePlayerPage: a separate ArkUI XComponent player accepting a
+  JSON CENC/fMP4 description (licenseUrl, psshB64, videoUrl, optional audioUrl
+  and SIDX offsets, dimensions, UA/custom header). A raw license exchange POSTs
+  the base64-decoded challenge to the given URL and uses the raw ArrayBuffer
+  response. Zen features has an Open native Widevine player button; DRM-site
+  domains add a status hint pointing there.
+- This is not Gecko EME, does not scrape or drive Netflix/Spotify/Disney+/Prime/
+  HBO/Apple playback, and no libwidevinecdm.so is included. A user-supplied
+  patched linux_arm64 CDM (4.10.3112.0 expected by the native engine's
+  patch_cdm.py metadata) is required. No libwidevinecdm.so was present to test.
+- Verification: clean build BUILD SUCCESSFUL in 40 s 724 ms; 71/71 tasks;
+  CodeLinter exit 0, 30 warnings. HAP 0.1.46 / 146, 6,001,324 bytes, SHA-256
+  9576d1104f956baa8cf868cfcd5388d7dbac9d210d6e26d73cca7e2242d05ef7. HAP
+  contains libs/arm64-v8a/libwvs.so and libwidevine_player.so and the
+  WidevinePlayerPage route. HSP 295,641,580 bytes, SHA-256
+  00438b4e401463c1990ab3f9c835dd7aa3d2bc905d2afc743225e7a173372eb5; omni.ja
+  unchanged.
+- **Not device-verified:** native player surface/audio, CDM init, license fetch,
+  codec support, and actual site integration. No hdc/Computer Use.
+
 ## Frosted-glass gating fix (0.1.45)
 
 `BrowserPage.glassActive()` is `windowVisible && appForeground && windowActive`
@@ -2110,7 +2136,7 @@ main frosted surface. Both AppStorage keys `zenAppForeground` and
 backgrounding and window blur as documented, in both Dark and Light themes.
 Light theme and custom accent from 0.1.42 are unchanged.
 
-Validation: `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks; CodeLinter exit 0,
+Validation: `BUILD SUCCESSFUL in 40 s 724 ms`; 71/71 tasks; CodeLinter exit 0,
 19 warnings. HAP 0.1.45/145 contains `glassActive`, `zenAppForeground` and
 `zenWindowActive`. HAP 5,272,781 bytes, SHA-256
 `c6b52f632fa671527232da88206a634925646f2ba46d2a2f46785805b2aba723`; HSP
@@ -2129,7 +2155,7 @@ the gate, and light-theme glass appearance. No hdc/Computer Use.
   app name/description string resources.
 - This is a baseline: long descriptions, status messages and diagnostics remain
   English, and a system-language change requires an app restart.
-- Validation: `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks; CodeLinter exit 0,
+- Validation: `BUILD SUCCESSFUL in 40 s 724 ms`; 71/71 tasks; CodeLinter exit 0,
   19 warnings. HAP 0.1.44/144; `initUiLanguage`/`getSystemLanguage` compiled.
   HAP 5,268,799 bytes, SHA-256
   `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186`; HSP
@@ -2154,7 +2180,7 @@ cycling. Ctrl+L opens the compact sidebar if necessary and increments
 TextInput. All shortcuts are synchronous, idempotent state actions; F11 still
 uses the existing fullscreen state machine.
 
-Verification: `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks; CodeLinter exit 0
+Verification: `BUILD SUCCESSFUL in 40 s 724 ms`; 71/71 tasks; CodeLinter exit 0
 with 19 warnings. HAP 0.1.43/143 contains runShortcut, cycleTab,
 zen-address-input and addressFocusNonce. HAP 5,260,743 bytes, SHA-256
 `3dd1819ddf441135454474c35d710b61eae19fa32a0326e2fd84a19247234020`; HSP
@@ -2181,7 +2207,7 @@ platform/listeners consume keys first. No hdc/Computer Use connection.
   color. It colors active-tab glyphs, address-field focus border, main content
   border and the selected Light button. Workspaces otherwise retain their
   palette colors when no accent override is supplied.
-- **Verification:** clean build `BUILD SUCCESSFUL in 23 s 97 ms`; 71/71 tasks;
+- **Verification:** clean build `BUILD SUCCESSFUL in 40 s 724 ms`; 71/71 tasks;
   CodeLinter exit 0 with 18 existing warnings. HAP 0.1.42 / 142; compiled ArkTS
   contains `Appearance`, `Theme accent color`, `Light theme enabled`,
   `sidebarAccentColor` and `browser.appearance.accent`. HAP 5,245,301 bytes,

@@ -815,6 +815,28 @@ struct BrowserPage {
     this.syncFullscreenState();
   }
 
+  private isDrmSiteUrl(url: string): boolean {
+    const lower: string = url.toLowerCase();
+    const domains: Array<string> = ['netflix.com', 'disneyplus.com', 'primevideo.com', 'amazon.com',
+      'max.com', 'hbomax.com', 'tv.apple.com', 'music.apple.com', 'spotify.com', 'hulu.com'];
+    for (let index = 0; index < domains.length; index++) {
+      if (lower.indexOf(domains[index]) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private openWidevinePlayer(): void {
+    this.activePanel = PANEL_NONE;
+    const options: router.RouterOptions = { url: 'pages/WidevinePlayerPage' };
+    try {
+      this.getUIContext().getRouter().pushUrl(options);
+    } catch (error) {
+      this.statusMessage = 'Could not open the native Widevine player.';
+    }
+  }
+
   private runShortcut(command: string): void {
     if (command === 'newTab') {
       this.openNewTabInWorkspace(this.activeWorkspaceId);
@@ -1939,6 +1961,9 @@ struct BrowserPage {
       this.stopLoadWatchdog();
       this.refreshHistoryState();
       this.recordEngineHistory();
+      if (this.isDrmSiteUrl(this.currentUrl)) {
+        this.statusMessage = 'DRM-protected site. Open Zen features -> Native Widevine player.';
+      }
       if (this.zenModsCss.length > 0) {
         setTimeout(() => {
           this.injectZenMods();
@@ -3564,6 +3589,10 @@ struct BrowserPage {
             },
             onOpenExtensionStore: () => {
               this.openExtensionStore();
+            }
+,
+            onOpenWidevinePlayer: () => {
+              this.openWidevinePlayer();
             }
           })
         }
