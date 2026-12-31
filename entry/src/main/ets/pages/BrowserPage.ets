@@ -86,6 +86,8 @@ struct BrowserPage {
   @State private browserFullscreen: boolean = false;
   private fullscreenPreviousMaximized: boolean = false;
   private lastFullscreenKeyAt: number = 0;
+  @State private fullscreenNoticeVisible: boolean = false;
+  private fullscreenNoticeTimer: number = -1;
   @StorageProp('geckoProgress') @Watch('onGeckoProgressChanged') geckoProgress: number = 0;
   private progressHideTimer: number = -1;
   @State private progressDisplay: number = 0;
@@ -221,6 +223,7 @@ struct BrowserPage {
 
   aboutToDisappear(): void {
     this.clearSidebarAutoCloseTimer();
+    this.clearFullscreenNoticeTimer();
     if (this.zoomApplyTimer >= 0) {
       clearTimeout(this.zoomApplyTimer);
       this.zoomApplyTimer = -1;
@@ -685,8 +688,34 @@ struct BrowserPage {
       if (this.menuVisible) {
         this.closeMenu(true);
       }
+      this.showFullscreenNotice();
+    } else {
+      this.clearFullscreenNoticeTimer();
+      this.fullscreenNoticeVisible = false;
     }
     this.applyFullscreenWindow(next);
+  }
+
+  private clearFullscreenNoticeTimer(): void {
+    if (this.fullscreenNoticeTimer >= 0) {
+      clearTimeout(this.fullscreenNoticeTimer);
+      this.fullscreenNoticeTimer = -1;
+    }
+  }
+
+  /** Show the exit hint briefly; mouse movement during fullscreen re-arms it. */
+  private showFullscreenNotice(): void {
+    if (!this.fullscreenUi) {
+      return;
+    }
+    if (!this.fullscreenNoticeVisible) {
+      this.fullscreenNoticeVisible = true;
+    }
+    this.clearFullscreenNoticeTimer();
+    this.fullscreenNoticeTimer = setTimeout(() => {
+      this.fullscreenNoticeTimer = -1;
+      this.fullscreenNoticeVisible = false;
+    }, 2600);
   }
 
   /**
@@ -3114,7 +3143,7 @@ struct BrowserPage {
         if (!this.engineRenderReady) {
           this.placeholderContent()
         }
-        if (this.fullscreenUi) {
+        if (this.fullscreenUi && this.fullscreenNoticeVisible) {
           Row() {
             Button('Exit fullscreen')
               .fontSize(12)
@@ -3129,6 +3158,7 @@ struct BrowserPage {
           .justifyContent(FlexAlign.Center)
           .padding({ top: 10 })
           .hitTestBehavior(HitTestMode.None)
+          .transition(TransitionEffect.OPACITY.animation({ duration: 380, curve: Curve.EaseOut }))
         }
         if (this.menuVisible) {
           Stack() {
@@ -3741,6 +3771,11 @@ struct BrowserPage {
     .height('100%')
     .backgroundColor(Color.Transparent)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+    .onMouse((event: MouseEvent) => {
+      if (this.fullscreenUi) {
+        this.showFullscreenNotice();
+      }
+    })
     .onKeyEvent((event: KeyEvent) => {
       return this.handleGlobalKeyEvent(event);
     })
