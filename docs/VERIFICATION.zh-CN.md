@@ -1664,6 +1664,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 下游解码器诊断日志补丁（未编译，0.1.51 候选）
+
+`engine/patches/zen-ohos-video-decoder-instrumentation-0.1.51.patch`（211 行，SHA-256 964776fecc322827e6fbdeb27390d211f524ac47b6545274db0b3b93d6417ebf）在五个解码器补丁之后应用。新增输入/输出回调计数、pending promise 时间戳和 LogStateLocked()：STATE 行含 flush 代际、EOS、sample queue/ring/free-input 深度、累计丢帧、回调计数、Decode/Drain pending 和 age。OnError 记录实际 OHOS 错误码和快照；EOS_PUSH/OUTPUT/RESOLVE/DRAIN、DRAIN、FLUSH_START、SHUTDOWN 及周期 INPUT/OUTPUT 均带上下文。日志沿用 OHOS_HLOG（由 OHOS_DIAG_LOG 启用）。六个补丁顺序 dry-run 通过；未编译、未真机验证，无新 HAP；仍需采集 hilog，补丁本身不改变解码行为。
+
 ## 下游 Decode Promise 语义补丁（未编译，0.1.51 候选）
 
 `engine/patches/zen-ohos-video-decoder-decode-promise-0.1.51.patch`（71 行，SHA-256 9a5b78c8dc9e5fdb457936879ef084f90d8a1825bc2e8312acd3acc10040c21b）在四个既有解码器补丁之后应用。新增 ResolveDecodePromiseIfReady(bool) 并集中 OnNeedInputBuffer 的决议逻辑；DecodeFrame 在 FrameRingPush 后调用它，使真实解码输出能唤醒 pending 的 DecodePromise。按 MediaDataDecoder 契约，只有样本确实被 codec 接收后才允许以空列表表示“需要更多输入”（B 帧延迟）；未推入的样本保持 pending。Flush/EOS 逻辑不变。五个补丁顺序 patch -p1 --dry-run 通过；未编译、未真机验证，无新 HAP。

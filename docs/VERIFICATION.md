@@ -2105,6 +2105,22 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Downstream decoder instrumentation patch (unbuilt, 0.1.51 candidate)
+
+`engine/patches/zen-ohos-video-decoder-instrumentation-0.1.51.patch` (211 lines,
+SHA-256 964776fecc322827e6fbdeb27390d211f524ac47b6545274db0b3b93d6417ebf)
+applies after the five prior decoder patches. It adds callback counters and
+pending-promise timestamps plus LogStateLocked(): STATE lines include flush
+generation, EOS flag, sample-queue/ring/free-input depths, dropped-frame total,
+input/output callback counts, pending Decode/Drain flags and ages. OnError
+now logs the actual OHOS error code with the snapshot; EOS_PUSH, EOS_OUTPUT,
+EOS_RESOLVE, EOS_DRAIN, DRAIN, FLUSH_START, SHUTDOWN and periodic
+INPUT/OUTPUT logs include generation/queue context. All logs use the existing
+OHOS_HLOG path (enabled by OHOS_DIAG_LOG). Six patches apply sequentially with
+patch -p1 --dry-run passed. **Not compiled or device-verified**; no new
+HAP/version was produced. Instrumentation still requires captured hilog and
+does not itself change decoder behavior.
+
 ## Downstream Decode Promise semantics patch (unbuilt, 0.1.51 candidate)
 
 `engine/patches/zen-ohos-video-decoder-decode-promise-0.1.51.patch` (71 lines,

@@ -1,0 +1,211 @@
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.h b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.h
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+@@ -64,6 +64,8 @@
+   // Requires mMutex; resolves a pending Decode only when frames exist, or when
+   // aAllowEmpty is true after an input buffer was actually accepted.
+   void ResolveDecodePromiseIfReady(bool aAllowEmpty);
++  // Requires mMutex. One-line snapshot useful from hilog/OHOS_DIAG_LOG.
++  void LogStateLocked(const char* aWhere, int32_t aValue = 0);
+   void FrameRingPush(RefPtr<MediaData> aFrame);
+   void FrameRingClear();
+   DecodedData FrameRingTake();
+@@ -118,6 +120,10 @@
+   std::atomic<uint64_t> mFlushGeneration{0};
+   // True while Flush/Shutdown is invalidating or draining codec buffers.
+   std::atomic<bool> mFlushing{false};
++  int64_t mDecodePendingSinceMs = 0;
++  int64_t mDrainPendingSinceMs = 0;
++  std::atomic<uint64_t> mInputCallbacks{0};
++  std::atomic<uint64_t> mOutputCallbacks{0};
+   // Number of OnNewOutputBuffer invocations currently touching codec buffers.
+   std::atomic<int> mActiveOutputCallbacks{0};
+ };
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+@@ -151,6 +151,8 @@
+ 
+ OhosCodecApi gApi;
+ 
++static int64_t NowMs();
++
+ }  // namespace
+ 
+ void OHOSVideoDecoder::FrameRingClear() {
+@@ -296,12 +298,15 @@
+   if (self) { OHOSPtrTag("CODEC_ERR", self, (int)aErrorCode, 0); }
+   if (self) {
+     MutexAutoLock lock(self->mMutex);
++    self->LogStateLocked("ERROR", aErrorCode);
+     self->mDecodePromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, "OHOS decoder error"_ns),
+         __func__);
+     self->mDrainPromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, "OHOS decoder error"_ns),
+         __func__);
++    self->mDecodePendingSinceMs = 0;
++    self->mDrainPendingSinceMs = 0;
+   }
+ }
+ 
+@@ -326,8 +331,10 @@
+   }
+   static std::atomic<int> sNeed{0};
+   int n = sNeed.fetch_add(1);
++  self->mInputCallbacks.fetch_add(1, std::memory_order_relaxed);
+   if (n % 10 == 0) { OHOSStatGlobal("STAT needInput", n, (int)self->mFrameRingCount, (int)self->mFreeInputs.Length()); }
+   if (n % 60 == 0) { OHOS_HLOG("needInput #%{public}d idx=%{public}d", n, (int)aIndex); }
++  if (n % 30 == 0) { self->LogStateLocked("INPUT", n); }
+   self->mFreeInputs.AppendElement(FreeInputBuffer{aIndex, aBuffer});
+   bool pushed = self->TryPushInput();
+   if (pushed) {
+@@ -438,6 +445,7 @@
+             __func__);
+         return false;
+       }
++      LogStateLocked("EOS_PUSH", (int)index);
+       mEOS = false;
+       OHOS_HLOG("push eos idx=%{public}d", (int)index);
+       return true;
+@@ -463,6 +471,9 @@
+   }
+   // No free input slot: hold the promise until output arrives or a later
+   // OnNeedInputBuffer accepts input. Both paths now resolve it explicitly.
++  if (mDecodePromise.IsEmpty()) {
++    mDecodePendingSinceMs = NowMs();
++  }
+   return mDecodePromise.Ensure(__func__);
+ }
+ 
+@@ -476,9 +487,11 @@
+     return DecodePromise::CreateAndResolve(std::move(frames), __func__);
+   }
+   // Hold the drain promise until OnNewOutputBuffer sees AVCODEC_BUFFER_FLAGS_EOS.
++  mDrainPendingSinceMs = NowMs();
+   RefPtr<DecodePromise> promise = mDrainPromise.Ensure(__func__);
+   mEOS = true;
+   TryPushInput();
++  LogStateLocked("DRAIN", 0);
+   return promise;
+ }
+ 
+@@ -500,6 +513,7 @@
+     // official OH_VideoDecoder_Flush contract says all buffer indexes reported
+     // by previous async callbacks become invalid.
+     gen = mFlushGeneration.fetch_add(1) + 1;
++    LogStateLocked("FLUSH_START", (int)gen);
+     mFreeInputs.Clear();
+     mSampleQueue.clear();
+     mEOS = false;
+@@ -509,6 +523,8 @@
+         MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "flush"_ns), __func__);
+     mDrainPromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "flush"_ns), __func__);
++    mDecodePendingSinceMs = 0;
++    mDrainPendingSinceMs = 0;
+     if (mCodec) {
+       hadCodec = true;
+       flushErr = gApi.flush(mCodec);
+@@ -545,6 +561,7 @@
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
+   MutexAutoLock lock(mMutex);
++  LogStateLocked("SHUTDOWN", 0);
+   OHOS_HLOG("frame ring shutdown: drops=%{public}llu peak=%{public}llu cap=%{public}d",
+             (unsigned long long)mFrameDropsTotal,
+             (unsigned long long)mFrameRingPeak, (int)kFrameRingCapacity);
+@@ -558,6 +575,8 @@
+       MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "shutdown"_ns), __func__);
+   mDrainPromise.RejectIfExists(
+       MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "shutdown"_ns), __func__);
++  mDecodePendingSinceMs = 0;
++  mDrainPendingSinceMs = 0;
+   if (mCodec) {
+     if (mStarted) {
+       gApi.stop(mCodec);
+@@ -600,11 +619,21 @@
+               (unsigned long long)self->mFlushGeneration.load());
+     return;
+   }
++  const uint64_t outputCount =
++      self->mOutputCallbacks.fetch_add(1, std::memory_order_relaxed) + 1;
++  if ((outputCount % 60) == 0) {
++    MutexAutoLock lock(self->mMutex);
++    self->LogStateLocked("OUTPUT", (int)outputCount);
++  }
+   OH_AVCodecBufferAttr attr{};
+   gApi.bufGetAttr(aBuffer, &attr);
+   const int32_t w = self->mSize.width;
+   const int32_t h = self->mSize.height;
+   if ((attr.flags & AVCODEC_BUFFER_FLAGS_EOS) || w <= 0 || h <= 0) {
++    {
++      MutexAutoLock lock(self->mMutex);
++      self->LogStateLocked("EOS_OUTPUT", (int)aIndex);
++    }
+     gApi.freeOutput(self->mCodec, aIndex);
+     if (attr.flags & AVCODEC_BUFFER_FLAGS_EOS) {
+       RefPtr<OHOSVideoDecoder> ref = self;
+@@ -709,6 +738,25 @@
+       .count();
+ }
+ 
++void OHOSVideoDecoder::LogStateLocked(const char* aWhere, int32_t aValue) {
++  const int64_t now = NowMs();
++  const int64_t decodeAgeMs =
++      mDecodePendingSinceMs > 0 ? now - mDecodePendingSinceMs : -1;
++  const int64_t drainAgeMs =
++      mDrainPendingSinceMs > 0 ? now - mDrainPendingSinceMs : -1;
++  OHOS_HLOG("STATE %{public}s value=%{public}d gen=%{public}llu eos=%{public}d "
++            "queue=%{public}d ring=%{public}d freeIn=%{public}d drops=%{public}llu "
++            "inCB=%{public}llu outCB=%{public}llu decPending=%{public}d decAgeMs=%{public}lld "
++            "drainPending=%{public}d drainAgeMs=%{public}lld",
++            aWhere, (int)aValue, (unsigned long long)mFlushGeneration.load(),
++            mEOS ? 1 : 0, (int)mSampleQueue.size(), (int)mFrameRingCount,
++            (int)mFreeInputs.Length(), (unsigned long long)mFrameDropsTotal,
++            (unsigned long long)mInputCallbacks.load(),
++            (unsigned long long)mOutputCallbacks.load(),
++            mDecodePromise.IsEmpty() ? 0 : 1, (long long)decodeAgeMs,
++            mDrainPromise.IsEmpty() ? 0 : 1, (long long)drainAgeMs);
++}
++
+ void OHOSVideoDecoder::DecodeFrame(const uint8_t* aFrame, int32_t w, int32_t h,
+                                    int32_t stride, int32_t sliceH, int64_t pts) {
+   if (!mImageContainer || w <= 0 || h <= 0) {
+@@ -795,8 +843,11 @@
+     return;
+   }
+   DecodedData frames = FrameRingTake();
+-  OHOS_HLOG("decode promise resolve: frames=%{public}d allowEmpty=%{public}d",
+-            (int)frames.Length(), aAllowEmpty ? 1 : 0);
++  const int64_t ageMs =
++      mDecodePendingSinceMs > 0 ? NowMs() - mDecodePendingSinceMs : -1;
++  mDecodePendingSinceMs = 0;
++  OHOS_HLOG("decode promise resolve: frames=%{public}d allowEmpty=%{public}d ageMs=%{public}lld",
++            (int)frames.Length(), aAllowEmpty ? 1 : 0, (long long)ageMs);
+   mDecodePromise.ResolveIfExists(std::move(frames), __func__);
+ }
+ 
+@@ -810,12 +861,22 @@
+   }
+   if (hadDecode) {
+     DecodedData frames = FrameRingTake();
++    const int64_t ageMs =
++        mDecodePendingSinceMs > 0 ? NowMs() - mDecodePendingSinceMs : -1;
++    mDecodePendingSinceMs = 0;
+     OHOSPtrTag("EOS_RESOLVE", this, (int)frames.Length(), 0);
++    OHOS_HLOG("EOS_RESOLVE frames=%{public}d ageMs=%{public}lld",
++              (int)frames.Length(), (long long)ageMs);
+     mDecodePromise.ResolveIfExists(std::move(frames), __func__);
+   }
+   if (hadDrain) {
+     DecodedData frames = FrameRingTake();
++    const int64_t ageMs =
++        mDrainPendingSinceMs > 0 ? NowMs() - mDrainPendingSinceMs : -1;
++    mDrainPendingSinceMs = 0;
+     OHOSPtrTag("EOS_DRAIN", this, (int)frames.Length(), 0);
++    OHOS_HLOG("EOS_DRAIN frames=%{public}d ageMs=%{public}lld",
++              (int)frames.Length(), (long long)ageMs);
+     mDrainPromise.ResolveIfExists(std::move(frames), __func__);
+   }
+ }
