@@ -1664,6 +1664,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 下游帧环形队列补丁（未编译，0.1.51 候选）
+
+`engine/patches/zen-ohos-video-decoder-frame-ring-0.1.51.patch` 应用在主 142 OHOS 补丁之后，修改 OHOSVideoDecoder.h/.cpp：mFrames 改为 12 项 std::array FIFO 环，删除旧的 4 帧 drop-oldest 循环；新增计数/峰值/累计丢帧、限频 overflow 日志、FRAME_DROP 标记及关闭时汇总。所有生产者/消费者路径改用 FrameRingPush/Take/Clear，保持原有锁。对基线补丁还原出的文件执行 patch -p1 --dry-run 通过；本工作区无 Gecko 源码/构建机，未编译，未产出新 HAP/版本。属于有界环形缓解，并非真正背压，也未验证能修复 YouTube 卡顿。
+
 ## YouTube 稳定性与全屏光标淡出（0.1.50）
 
 录屏显示 YouTube 设置打开后约 7.65 秒出现 “Something went wrong”。OHOSDecoderModule 仅硬解 H.264/HEVC，VP9/AV1 为软件解码。user.js 与运行时 prefs 关闭 media.av1.enabled / media.webm.enabled，优先 H.264/AAC MP4（全局副作用：其他站 WebM/VP9/AV1 失效）。全屏 2600ms 后 Exit 提示和指针通过透明 16x16 PixelMap + CursorController.setCustomCursor 一起隐藏；鼠标移动恢复指针/提示，退出时恢复。验证：BUILD SUCCESSFUL in 15 s 575 ms；71/71；Lint 0 error/30 warning；HAP 0.1.50/150 6,032,476 字节，SHA-256 6a699d57bef55093c84ce325cd62bab37ff9e6b3f233e808bf93805f345c9573；HSP SHA-256 2bbaf1afc278d7c8f3eaea090a6d5c7a170b29f447b06d5bf8ecdb183e0c56a7。未真机验证。

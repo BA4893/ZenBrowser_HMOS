@@ -2105,6 +2105,21 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Downstream frame-ring patch (unbuilt, 0.1.51 candidate)
+
+`engine/patches/zen-ohos-video-decoder-frame-ring-0.1.51.patch` (192 lines,
+SHA-256 46e2cc8a60f13e76208876dbe3a0e4d7d66dffd42d3304513e60e361e48d96f7)
+applies after the main 142 OHOS patch to `OHOSVideoDecoder.h/.cpp`. It replaces
+`mFrames` with a 12-entry `std::array` FIFO ring, removes the old `while
+(mFrames.Length() >= 4) RemoveElementAt(0)` drop loop, and adds
+`mFrameRingCount/Head/Peak`, `mFrameDropsTotal`, throttled `frame ring
+overflow` logs, FRAME_DROP tags with the cumulative count, and a shutdown
+drop/peak summary. All producer/consumer paths use FrameRingPush/Take/Clear
+under the existing locks. `patch -p1 --dry-run` passed against files extracted
+from the baseline patch. **Not compiled**: no Gecko source/build host in this
+workspace; no new HAP or version was built. This is a bounded-ring mitigation,
+not true backpressure and not a proven fix for the YouTube stall.
+
 ## YouTube stability + fullscreen cursor fade (0.1.50)
 
 - Recording review: the YouTube settings menu opened around 3.5 s; playback later failed at ~7.65 s with "Something went wrong. Refresh or try again later." OHOSDecoderModule supports only H.264/HEVC hardware decode; VP9/AV1 are software.

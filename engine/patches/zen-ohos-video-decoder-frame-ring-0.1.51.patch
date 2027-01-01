@@ -1,0 +1,192 @@
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.h b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.h
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+@@ -12,7 +12,9 @@
+ #include "PlatformDecoderModule.h"
+ #include "mozilla/Mutex.h"
+ 
++#include <array>
+ #include <atomic>
++#include <cstddef>
+ #include <cstdint>
+ #include <deque>
+ #include <vector>
+@@ -59,6 +61,9 @@
+   void DecodeFrame(const uint8_t* aFrame, int32_t w, int32_t h,
+                    int32_t stride, int32_t sliceH, int64_t pts);
+   void ResolveFrames();
++  void FrameRingPush(RefPtr<MediaData> aFrame);
++  void FrameRingClear();
++  DecodedData FrameRingTake();
+ 
+   const VideoInfo mInfo;
+   const nsCString mMimeType;
+@@ -83,7 +88,15 @@
+   nsTArray<FreeInputBuffer> mFreeInputs;
+   std::vector<uint8_t> mI420Y, mI420U, mI420V;
+   int mPixelFormat = 2;  // OH_AVPixelFormat reported by the decoder
+-  nsTArray<RefPtr<MediaData>> mFrames;
++  // Fixed-capacity FIFO ring of decoded frames awaiting delivery. The previous
++  // queue dropped frames silently at 4 entries; keep a bounded ring but make
++  // eviction observable through counters/logging.
++  static constexpr size_t kFrameRingCapacity = 12;
++  std::array<RefPtr<MediaData>, kFrameRingCapacity> mFrameRing{};
++  size_t mFrameRingHead = 0;
++  size_t mFrameRingCount = 0;
++  uint64_t mFrameRingPeak = 0;
++  uint64_t mFrameDropsTotal = 0;
+   MozPromiseHolder<DecodePromise> mDecodePromise;
+   bool mEOS = false;
+   bool mShutdown = false;
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+@@ -17,6 +17,7 @@
+ #include <cstdio>
+ #include <chrono>
+ #include <thread>
++#include <utility>
+ static void OHOSPtrTag(const char* aTag, void* p, int a, int b) {
+   if (!getenv("OHOS_DIAG_LOG")) { return; }
+   char buf[160];
+@@ -152,6 +153,51 @@
+ 
+ }  // namespace
+ 
++void OHOSVideoDecoder::FrameRingClear() {
++  for (size_t i = 0; i < kFrameRingCapacity; ++i) {
++    mFrameRing[i] = nullptr;
++  }
++  mFrameRingHead = 0;
++  mFrameRingCount = 0;
++}
++
++MediaDataDecoder::DecodedData OHOSVideoDecoder::FrameRingTake() {
++  DecodedData frames;
++  if (mFrameRingCount == 0) {
++    return frames;
++  }
++  for (size_t i = 0; i < mFrameRingCount; ++i) {
++    const size_t slot = (mFrameRingHead + i) % kFrameRingCapacity;
++    frames.AppendElement(std::move(mFrameRing[slot]));
++    mFrameRing[slot] = nullptr;
++  }
++  mFrameRingHead = 0;
++  mFrameRingCount = 0;
++  return frames;
++}
++
++void OHOSVideoDecoder::FrameRingPush(RefPtr<MediaData> aFrame) {
++  if (mFrameRingCount >= kFrameRingCapacity) {
++    // Bounded ring: keep the newest window and make every eviction observable.
++    mFrameRing[mFrameRingHead] = nullptr;
++    mFrameRingHead = (mFrameRingHead + 1) % kFrameRingCapacity;
++    --mFrameRingCount;
++    ++mFrameDropsTotal;
++    OHOSPtrTag("FRAME_DROP", this, (int)mFrameRingCount, (int)mFrameDropsTotal);
++    if (mFrameDropsTotal <= 8 || (mFrameDropsTotal % 120) == 0) {
++      OHOS_HLOG("frame ring overflow: cap=%{public}d queued=%{public}d droppedTotal=%{public}llu",
++                (int)kFrameRingCapacity, (int)mFrameRingCount,
++                (unsigned long long)mFrameDropsTotal);
++    }
++  }
++  const size_t tail = (mFrameRingHead + mFrameRingCount) % kFrameRingCapacity;
++  mFrameRing[tail] = std::move(aFrame);
++  ++mFrameRingCount;
++  if (mFrameRingCount > mFrameRingPeak) {
++    mFrameRingPeak = mFrameRingCount;
++  }
++}
++
+ OHOSVideoDecoder::OHOSVideoDecoder(const CreateDecoderParams& aParams,
+                                    const nsACString& aMime)
+     : mInfo(aParams.VideoConfig()),
+@@ -277,13 +323,12 @@
+   }
+   static std::atomic<int> sNeed{0};
+   int n = sNeed.fetch_add(1);
+-  if (n % 10 == 0) { OHOSStatGlobal("STAT needInput", n, (int)self->mFrames.Length(), (int)self->mFreeInputs.Length()); }
++  if (n % 10 == 0) { OHOSStatGlobal("STAT needInput", n, (int)self->mFrameRingCount, (int)self->mFreeInputs.Length()); }
+   if (n % 60 == 0) { OHOS_HLOG("needInput #%{public}d idx=%{public}d", n, (int)aIndex); }
+   self->mFreeInputs.AppendElement(FreeInputBuffer{aIndex, aBuffer});
+   bool pushed = self->TryPushInput();
+   if (pushed && !self->mDecodePromise.IsEmpty()) {
+-    DecodedData ready;
+-    ready.SwapElements(self->mFrames);
++    DecodedData ready = self->FrameRingTake();
+     self->mDecodePromise.ResolveIfExists(std::move(ready), __func__);
+   }
+ }
+@@ -373,8 +418,7 @@
+   mSampleQueue.push_back(aSample);
+   bool pushed = TryPushInput();
+   if (pushed) {
+-    DecodedData frames;
+-    frames.SwapElements(mFrames);
++    DecodedData frames = FrameRingTake();
+     return DecodePromise::CreateAndResolve(std::move(frames), __func__);
+   }
+   // 背压：样本尚未送进 codec，等 onNeedInputBuffer 推送后再 resolve
+@@ -384,8 +428,7 @@
+ RefPtr<MediaDataDecoder::DecodePromise> OHOSVideoDecoder::Drain() {
+   MutexAutoLock lock(mMutex);
+   mEOS = true;
+-  DecodedData frames;
+-  frames.SwapElements(mFrames);
++  DecodedData frames = FrameRingTake();
+   return DecodePromise::CreateAndResolve(std::move(frames), __func__);
+ }
+ 
+@@ -410,7 +453,7 @@
+     mFreeInputs.Clear();
+     mSampleQueue.clear();
+     mEOS = false;
+-    mFrames.Clear();
++    FrameRingClear();
+     mDecodePromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "flush"_ns), __func__);
+     if (mCodec) {
+@@ -444,11 +487,14 @@
+     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+   }
+   MutexAutoLock lock(mMutex);
++  OHOS_HLOG("frame ring shutdown: drops=%{public}llu peak=%{public}llu cap=%{public}d",
++            (unsigned long long)mFrameDropsTotal,
++            (unsigned long long)mFrameRingPeak, (int)kFrameRingCapacity);
+   mShutdown = true;
+   mFlushGeneration.fetch_add(1);
+   mFreeInputs.Clear();
+   mSampleQueue.clear();
+-  mFrames.Clear();
++  FrameRingClear();
+   mDecodePromise.RejectIfExists(
+       MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "shutdown"_ns), __func__);
+   if (mCodec) {
+@@ -648,22 +694,16 @@
+     return;
+   }
+   MutexAutoLock lock(mMutex);
+-  // FRAME_CAP: bound decoded-frame queue to avoid OOM on large resolutions.
+-  while (mFrames.Length() >= 4) {
+-    mFrames.RemoveElementAt(0);
+-    OHOSPtrTag("FRAME_DROP", this, (int)mFrames.Length(), 0);
+-  }
+-  mFrames.AppendElement(video);
++  FrameRingPush(std::move(video));
+ }
+ 
+ void OHOSVideoDecoder::ResolveFrames() {
+   MutexAutoLock lock(mMutex);
+   if (mDecodePromise.IsEmpty()) {
+-    OHOSPtrTag("EOS_NO_PROMISE", this, (int)mFrames.Length(), 0);
+-    return;
+-  }
+-  DecodedData frames;
+-  frames.SwapElements(mFrames);
++    OHOSPtrTag("EOS_NO_PROMISE", this, (int)mFrameRingCount, 0);
++    return;
++  }
++  DecodedData frames = FrameRingTake();
+   OHOSPtrTag("EOS_RESOLVE", this, (int)frames.Length(), 0);
+   mDecodePromise.ResolveIfExists(std::move(frames), __func__);
+ }
