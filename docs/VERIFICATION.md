@@ -2105,6 +2105,20 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Downstream Drain/EOS patch (unbuilt, 0.1.51 candidate)
+
+`engine/patches/zen-ohos-video-decoder-drain-eos-0.1.51.patch` (90 lines,
+SHA-256 96593ddd35a3b7fc5e9ea30aeee624ab5d6c4464e34336cc1383f5cfd09f6694)
+applies after the frame-ring patch. It adds `mDrainPromise` (a DecodePromise
+holder) to OHOSVideoDecoder.h, makes Drain() enqueue the EOS input via
+TryPushInput() and return that pending promise, and resolves it only from
+ResolveFrames() after OnNewOutputBuffer sees AVCODEC_BUFFER_FLAGS_EOS. Pending
+drain is rejected on codec error, Flush and Shutdown. Duplicate Drain calls
+share the pending promise; a no-codec Drain resolves with queued frames.
+ResolveFrames can resolve both a pending decode and drain promise. Sequential
+`patch -p1 --dry-run` after the frame-ring patch passed. **Not compiled or
+device-verified**; no new HAP/version was built.
+
 ## Downstream frame-ring patch (unbuilt, 0.1.51 candidate)
 
 `engine/patches/zen-ohos-video-decoder-frame-ring-0.1.51.patch` (192 lines,

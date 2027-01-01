@@ -1664,6 +1664,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 下游 Drain/EOS 补丁（未编译，0.1.51 候选）
+
+`engine/patches/zen-ohos-video-decoder-drain-eos-0.1.51.patch`（90 行，SHA-256 96593ddd35a3b7fc5e9ea30aeee624ab5d6c4464e34336cc1383f5cfd09f6694）在帧环形补丁之后应用。新增 mDrainPromise；Drain() 置 mEOS 并 TryPushInput() 后返回待决 promise，仅在输出回调收到 AVCODEC_BUFFER_FLAGS_EOS、ResolveFrames() 执行时 resolve；错误、Flush、Shutdown 时 reject。重复 Drain 共享 pending promise；无 codec 时直接返回队列帧。顺序应用帧环补丁后 patch -p1 --dry-run 通过；未编译、未真机验证，无新 HAP。
+
 ## 下游帧环形队列补丁（未编译，0.1.51 候选）
 
 `engine/patches/zen-ohos-video-decoder-frame-ring-0.1.51.patch` 应用在主 142 OHOS 补丁之后，修改 OHOSVideoDecoder.h/.cpp：mFrames 改为 12 项 std::array FIFO 环，删除旧的 4 帧 drop-oldest 循环；新增计数/峰值/累计丢帧、限频 overflow 日志、FRAME_DROP 标记及关闭时汇总。所有生产者/消费者路径改用 FrameRingPush/Take/Clear，保持原有锁。对基线补丁还原出的文件执行 patch -p1 --dry-run 通过；本工作区无 Gecko 源码/构建机，未编译，未产出新 HAP/版本。属于有界环形缓解，并非真正背压，也未验证能修复 YouTube 卡顿。

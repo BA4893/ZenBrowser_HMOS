@@ -1,0 +1,91 @@
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.h b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.h
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+@@ -98,6 +98,8 @@
+   uint64_t mFrameRingPeak = 0;
+   uint64_t mFrameDropsTotal = 0;
+   MozPromiseHolder<DecodePromise> mDecodePromise;
++  // Resolved at the decoder EOS output, not when Drain() is called.
++  MozPromiseHolder<DecodePromise> mDrainPromise;
+   bool mEOS = false;
+   bool mShutdown = false;
+   // Incremented at the start of Flush(). OH_VideoDecoder_Flush invalidates all
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+@@ -299,6 +299,9 @@
+     self->mDecodePromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, "OHOS decoder error"_ns),
+         __func__);
++    self->mDrainPromise.RejectIfExists(
++        MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, "OHOS decoder error"_ns),
++        __func__);
+   }
+ }
+ 
+@@ -427,9 +430,18 @@
+ 
+ RefPtr<MediaDataDecoder::DecodePromise> OHOSVideoDecoder::Drain() {
+   MutexAutoLock lock(mMutex);
++  if (!mDrainPromise.IsEmpty()) {
++    return mDrainPromise.Ensure(__func__);
++  }
++  if (!mCodec) {
++    DecodedData frames = FrameRingTake();
++    return DecodePromise::CreateAndResolve(std::move(frames), __func__);
++  }
++  // Hold the drain promise until OnNewOutputBuffer sees AVCODEC_BUFFER_FLAGS_EOS.
++  RefPtr<DecodePromise> promise = mDrainPromise.Ensure(__func__);
+   mEOS = true;
+-  DecodedData frames = FrameRingTake();
+-  return DecodePromise::CreateAndResolve(std::move(frames), __func__);
++  TryPushInput();
++  return promise;
+ }
+ 
+ RefPtr<MediaDataDecoder::FlushPromise> OHOSVideoDecoder::Flush() {
+@@ -456,6 +468,8 @@
+     FrameRingClear();
+     mDecodePromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "flush"_ns), __func__);
++    mDrainPromise.RejectIfExists(
++        MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "flush"_ns), __func__);
+     if (mCodec) {
+       hadCodec = true;
+       flushErr = gApi.flush(mCodec);
+@@ -496,6 +510,8 @@
+   mSampleQueue.clear();
+   FrameRingClear();
+   mDecodePromise.RejectIfExists(
++      MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "shutdown"_ns), __func__);
++  mDrainPromise.RejectIfExists(
+       MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "shutdown"_ns), __func__);
+   if (mCodec) {
+     if (mStarted) {
+@@ -699,13 +715,22 @@
+ 
+ void OHOSVideoDecoder::ResolveFrames() {
+   MutexAutoLock lock(mMutex);
+-  if (mDecodePromise.IsEmpty()) {
++  const bool hadDecode = !mDecodePromise.IsEmpty();
++  const bool hadDrain = !mDrainPromise.IsEmpty();
++  if (!hadDecode && !hadDrain) {
+     OHOSPtrTag("EOS_NO_PROMISE", this, (int)mFrameRingCount, 0);
+     return;
+   }
+-  DecodedData frames = FrameRingTake();
+-  OHOSPtrTag("EOS_RESOLVE", this, (int)frames.Length(), 0);
+-  mDecodePromise.ResolveIfExists(std::move(frames), __func__);
++  if (hadDecode) {
++    DecodedData frames = FrameRingTake();
++    OHOSPtrTag("EOS_RESOLVE", this, (int)frames.Length(), 0);
++    mDecodePromise.ResolveIfExists(std::move(frames), __func__);
++  }
++  if (hadDrain) {
++    DecodedData frames = FrameRingTake();
++    OHOSPtrTag("EOS_DRAIN", this, (int)frames.Length(), 0);
++    mDrainPromise.ResolveIfExists(std::move(frames), __func__);
++  }
+ }
+ 
+ }  // namespace mozilla
