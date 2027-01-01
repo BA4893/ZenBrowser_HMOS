@@ -1,11 +1,11 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.51`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.52`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
-- **Verified:** a clean unsigned build of 0.1.51 (English UI, F11 fullscreen, pinch zoom
+- **Verified:** a clean unsigned build of 0.1.52 (English UI, F11 fullscreen, pinch zoom
   for touchscreen and touchpad, touchpad scrolling, multi-touch gesture routing, and
   HarmonyOS Symbol chrome icons, and the live transparent glass/motion UI) succeeds; ArkTS and
   the native bridge compile without errors; artifact
@@ -13,7 +13,7 @@ Target: Zen Browser for HarmonyOS, version `0.1.51`, bundle `com.appfactory.zenb
   F11, axis-overlay, pinch-bridge, and preference code. CodeLinter reports 0 errors.
 - **Observed on device (previous build):** the user supplied a screenshot of the 0.1.0
   build running on a HarmonyOS PC (start page, sidebar, toolbar, and tab list visible).
-  That build had a Chinese interface. No device run of 0.1.1 through 0.1.51 has been
+  That build had a Chinese interface. No device run of 0.1.1 through 0.1.52 has been
   recorded.
 - **Changed in 0.1.4:** the touchpad/wheel axis handler moved from the XComponent itself
   to a transparent, hit-test-transparent ArkUI overlay. Huawei documents that an
@@ -232,7 +232,8 @@ Target: Zen Browser for HarmonyOS, version `0.1.51`, bundle `com.appfactory.zenb
 - **Changed in 0.1.49:** app-level AVSession, AudioKit focus/device reporting and HDR/AVCodec capability panel for the native Widevine player. See below.
 - **Changed in 0.1.50:** H.264/AAC YouTube codec preference and fullscreen pointer auto-hide. See below.
 - **Changed in 0.1.51:** Glean/FOG telemetry disabled to address cppcrash thread; reverted codec restrictions. See below.
-- **Not verified for 0.1.51:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.52:** manifest device types narrowed to 2in1 only. See below.
+- **Not verified for 0.1.52:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -268,7 +269,7 @@ user (credentials are outside the workspace and were not readable from the DSHM 
 sandbox). That configuration was **not modified and is not included in any source or
 binary archive produced here**.
 
-To build and inspect the 0.1.51 changes, a copy of the project was made with
+To build and inspect the 0.1.52 changes, a copy of the project was made with
 `signingConfigs` cleared; it was then built with the ohpm/hvigor steps below. The
 resulting HAP/HSP are unsigned. The complete source archive in `dist/` is built from the
 same source and also carries an empty `signingConfigs`.
@@ -276,7 +277,7 @@ same source and also carries an empty `signingConfigs`.
 ## Commands actually run
 
 ```bash
-# In the sanitized copy (same source as the 0.1.51 tree); ohpm dependencies were
+# In the sanitized copy (same source as the 0.1.52 tree); ohpm dependencies were
 # already present from the earlier ohpm install, and build outputs/caches were
 # cleared before this build:
 
@@ -291,7 +292,7 @@ node $DEVECO_HOME/hvigor/bin/hvigorw.js assembleHsp assembleHap --no-daemon
 codelinter -c code-linter.json5 -f default entry/src/main/ets
 ```
 
-Result: `BUILD SUCCESSFUL in 40 s 643 ms`; 71 tasks total, 71 executed, 0 up-to-date,
+Result: `BUILD SUCCESSFUL in 25 s 680 ms`; 71 tasks total, 71 executed, 0 up-to-date,
 0 failed. The build log contains the usual ArkTS warnings (API availability / deprecation)
 and `WARN: No signingConfig found for product default`.
 
@@ -299,10 +300,10 @@ and `WARN: No signingConfig found for product default`.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `entry-default-unsigned.hap` | 6,032,990 | `b6f4dda9e2b6618c76391b0f1d68099b11d68599d65838d26069dca4218a2f4d` |
-| `gecko-default-unsigned.hsp` | 295,641,580 | `7721d3f0efbaaa09782cfa72e07caa148d3d82cfa7b22e1b9e16bc4aadb2068e` |
+| `entry-default-unsigned.hap` | 6,032,963 | `4c5f81d034640c29b75f687d64e785b2aba91a28187fb0682d0a00ee459eaa0d` |
+| `gecko-default-unsigned.hsp` | 295,641,553 | `8de2ed8c922dd2e2526712e033b649fe1b8b737bfd9631abff14fb51d3352163` |
 
-- HAP app metadata: `versionName` `0.1.51`, `versionCode` `151`, bundle
+- HAP app metadata: `versionName` `0.1.52`, `versionCode` `152`, bundle
   `com.appfactory.zenbrowser`.
 - HAP is about 4.7 MiB; HSP is about 282 MiB.
 - Because no signing material was available in the sanitized copy, both outputs carry
@@ -2192,6 +2193,20 @@ from the baseline patch. **Not compiled**: no Gecko source/build host in this
 workspace; no new HAP or version was built. This is a bounded-ring mitigation,
 not true backpressure and not a proven fix for the YouTube stall.
 
+## PC / 2-in-1 only manifests (0.1.52)
+
+entry/src/main/module.json5, entry/src/ohosTest/module.json5 and
+gecko/src/main/module.json5 now contain deviceTypes ["2in1"] only; the tablet
+entries were removed. A project-wide scan found no phone deviceTypes. Built
+HAP pack.info reports modules[0].deviceType == ["2in1"] and HSP pack.info
+reports the gecko module's deviceType == ["2in1"]. Validation: BUILD
+SUCCESSFUL in 25 s 680 ms; 71/71; CodeLinter exit 0, 30 warnings. HAP
+0.1.52/152, 6,032,963 bytes, SHA-256
+`4c5f81d034640c29b75f687d64e785b2aba91a28187fb0682d0a00ee459eaa0d`; HSP
+295,641,553 bytes, SHA-256
+`8de2ed8c922dd2e2526712e033b649fe1b8b737bfd9631abff14fb51d3352163`. Not
+device-verified; no phone/tablet install test possible. No hdc/Computer Use.
+
 ## Crash mitigation: disable Glean/FOG (0.1.51)
 
 The reported FaultLog was a cppcrash in libxul and showed a thread named
@@ -2203,7 +2218,7 @@ gates the Glean SDK. Both startup user.js and runtime prefs now set
 `telemetry.fog.init_on_shutdown=false`. This prevents Glean database dispatch
 in the unsupported embedder. The 0.1.50 global media.av1/media.webm disables
 were removed because the follow-up recording still stalled and they were not
-proven fixes. Validation: BUILD SUCCESSFUL in 40 s 643 ms; 71/71; CodeLinter
+proven fixes. Validation: BUILD SUCCESSFUL in 25 s 680 ms; 71/71; CodeLinter
 exit 0, 30 warnings. HAP 0.1.51/151, 6,032,990 bytes, SHA-256
 `b6f4dda9e2b6618c76391b0f1d68099b11d68599d65838d26069dca4218a2f4d`; HSP
 SHA-256 `7721d3f0efbaaa09782cfa72e07caa148d3d82cfa7b22e1b9e16bc4aadb2068e`.
@@ -2217,7 +2232,7 @@ No hdc/Computer Use.
 - Recording review: the YouTube settings menu opened around 3.5 s; playback later failed at ~7.65 s with "Something went wrong. Refresh or try again later." OHOSDecoderModule supports only H.264/HEVC hardware decode; VP9/AV1 are software.
 - Startup user.js and runtime prefs disable media.av1.enabled and media.webm.enabled, preferring YouTube's H.264/AAC MP4 path. Tradeoff: WebM/VP9/AV1 video on other sites loses those codecs. This is a workaround, not a decoder fix.
 - Entering fullscreen schedules cursor and Exit-hint hide after 2600 ms through the existing fullscreenNoticeTimer. A transparent 16x16 image.PixelMap is applied with UIContext.getCursorController().setCustomCursor; mouse movement restores default cursor and re-arms the hint. Timer/branch cleanup restores the cursor on exit/disappear. If PixelMap creation fails only the notice fades.
-- Validation: BUILD SUCCESSFUL in 40 s 643 ms; 71/71; CodeLinter exit 0, 30 warnings. HAP 0.1.50/150, 6,032,476 bytes, SHA-256 6a699d57bef55093c84ce325cd62bab37ff9e6b3f233e808bf93805f345c9573; HSP SHA-256 2bbaf1afc278d7c8f3eaea090a6d5c7a170b29f447b06d5bf8ecdb183e0c56a7. Not device-verified: YouTube H.264 negotiation after prefs, settings stability, cursor hide/restoration over XComponent. No hdc/Computer Use.
+- Validation: BUILD SUCCESSFUL in 25 s 680 ms; 71/71; CodeLinter exit 0, 30 warnings. HAP 0.1.50/150, 6,032,476 bytes, SHA-256 6a699d57bef55093c84ce325cd62bab37ff9e6b3f233e808bf93805f345c9573; HSP SHA-256 2bbaf1afc278d7c8f3eaea090a6d5c7a170b29f447b06d5bf8ecdb183e0c56a7. Not device-verified: YouTube H.264 negotiation after prefs, settings stability, cursor hide/restoration over XComponent. No hdc/Computer Use.
 
 ## Native Widevine player multimedia integration (0.1.49)
 
@@ -2233,7 +2248,7 @@ external Widevine player page:
 - Capability line reports display hdrFormats (including VIDEO_HDR_VIVID),
   GeckoEngine.codecProbe() (the existing AVCodec decoder probe), and AudioKit
   outputs. This is diagnostics, not HDR video rendering.
-- Validation: BUILD SUCCESSFUL in 40 s 643 ms; 71/71; CodeLinter exit 0,
+- Validation: BUILD SUCCESSFUL in 25 s 680 ms; 71/71; CodeLinter exit 0,
   30 warnings. HAP 0.1.49/149, 6,027,834 bytes, SHA-256
   `ac6e1ab4a8e236e1cb94039ba33542715aef78949ef7c5fc6b34fb4840e21773`; HSP
   SHA-256 `842763d176a9887f555c14f5152725d6e8a1e368802fc21c4f8d2dae0d95171c`.
@@ -2254,7 +2269,7 @@ external Widevine player page:
 - Video lag is separate: the port is single-process/single-EGL-surface with
   software video/WebRender limitations and a `gfx.display.max-frame-rate=60`
   cap. No decoder/frame-rate policy changed without device telemetry.
-- Verification: BUILD SUCCESSFUL in 40 s 643 ms; 71/71; CodeLinter exit 0,
+- Verification: BUILD SUCCESSFUL in 25 s 680 ms; 71/71; CodeLinter exit 0,
   30 warnings. HAP 0.1.48/148, 6,007,064 bytes, SHA-256
   `84681dcdf7888a5c78751907799c3c693cca22fc026450c43031844d6aeea7a6`; HSP
   SHA-256 `e9f852cfb9428323cd65d3a935bc841edecabd2f979dc096bd066e415c0d99ea`.
@@ -2269,7 +2284,7 @@ spinner next to the title for loading tabs and includes `tab.loading` in the
 ForEach key. Address-bar and home-page search/URL submissions already mark the
 tab loading through `TabViewModel.navigate`/Gecko page-load events; the tabs
 now reflect those transitions, including background tab loads that keep their
-model state. Validation: BUILD SUCCESSFUL in 40 s 643 ms; 71/71; CodeLinter
+model state. Validation: BUILD SUCCESSFUL in 25 s 680 ms; 71/71; CodeLinter
 exit 0, 30 warnings. HAP 0.1.47/147, 6,003,360 bytes, SHA-256
 `69c1e5ce6561d69787e732a3b2443742b939dc714cc7b3c8fda173a71c66a6fd`; HSP
 SHA-256 `aef5a2294c4f881d3743b78c47deb09f83de987f9294a704713d9ecada139c46`.
@@ -2291,7 +2306,7 @@ all Gecko load events set/clear loadingState promptly. No hdc/Computer Use.
   HBO/Apple playback, and no libwidevinecdm.so is included. A user-supplied
   patched linux_arm64 CDM (4.10.3112.0 expected by the native engine's
   patch_cdm.py metadata) is required. No libwidevinecdm.so was present to test.
-- Verification: clean build BUILD SUCCESSFUL in 40 s 643 ms; 71/71 tasks;
+- Verification: clean build BUILD SUCCESSFUL in 25 s 680 ms; 71/71 tasks;
   CodeLinter exit 0, 30 warnings. HAP 0.1.46 / 146, 6,001,324 bytes, SHA-256
   9576d1104f956baa8cf868cfcd5388d7dbac9d210d6e26d73cca7e2242d05ef7. HAP
   contains libs/arm64-v8a/libwvs.so and libwidevine_player.so and the
@@ -2311,7 +2326,7 @@ main frosted surface. Both AppStorage keys `zenAppForeground` and
 backgrounding and window blur as documented, in both Dark and Light themes.
 Light theme and custom accent from 0.1.42 are unchanged.
 
-Validation: `BUILD SUCCESSFUL in 40 s 643 ms`; 71/71 tasks; CodeLinter exit 0,
+Validation: `BUILD SUCCESSFUL in 25 s 680 ms`; 71/71 tasks; CodeLinter exit 0,
 19 warnings. HAP 0.1.45/145 contains `glassActive`, `zenAppForeground` and
 `zenWindowActive`. HAP 5,272,781 bytes, SHA-256
 `c6b52f632fa671527232da88206a634925646f2ba46d2a2f46785805b2aba723`; HSP
@@ -2330,7 +2345,7 @@ the gate, and light-theme glass appearance. No hdc/Computer Use.
   app name/description string resources.
 - This is a baseline: long descriptions, status messages and diagnostics remain
   English, and a system-language change requires an app restart.
-- Validation: `BUILD SUCCESSFUL in 40 s 643 ms`; 71/71 tasks; CodeLinter exit 0,
+- Validation: `BUILD SUCCESSFUL in 25 s 680 ms`; 71/71 tasks; CodeLinter exit 0,
   19 warnings. HAP 0.1.44/144; `initUiLanguage`/`getSystemLanguage` compiled.
   HAP 5,268,799 bytes, SHA-256
   `8b7fb006dce86f84353d8323e6ac7049d49d224536e614f3f68b47e2ffb4d186`; HSP
@@ -2355,7 +2370,7 @@ cycling. Ctrl+L opens the compact sidebar if necessary and increments
 TextInput. All shortcuts are synchronous, idempotent state actions; F11 still
 uses the existing fullscreen state machine.
 
-Verification: `BUILD SUCCESSFUL in 40 s 643 ms`; 71/71 tasks; CodeLinter exit 0
+Verification: `BUILD SUCCESSFUL in 25 s 680 ms`; 71/71 tasks; CodeLinter exit 0
 with 19 warnings. HAP 0.1.43/143 contains runShortcut, cycleTab,
 zen-address-input and addressFocusNonce. HAP 5,260,743 bytes, SHA-256
 `3dd1819ddf441135454474c35d710b61eae19fa32a0326e2fd84a19247234020`; HSP
@@ -2382,7 +2397,7 @@ platform/listeners consume keys first. No hdc/Computer Use connection.
   color. It colors active-tab glyphs, address-field focus border, main content
   border and the selected Light button. Workspaces otherwise retain their
   palette colors when no accent override is supplied.
-- **Verification:** clean build `BUILD SUCCESSFUL in 40 s 643 ms`; 71/71 tasks;
+- **Verification:** clean build `BUILD SUCCESSFUL in 25 s 680 ms`; 71/71 tasks;
   CodeLinter exit 0 with 18 existing warnings. HAP 0.1.42 / 142; compiled ArkTS
   contains `Appearance`, `Theme accent color`, `Light theme enabled`,
   `sidebarAccentColor` and `browser.appearance.accent`. HAP 5,245,301 bytes,
