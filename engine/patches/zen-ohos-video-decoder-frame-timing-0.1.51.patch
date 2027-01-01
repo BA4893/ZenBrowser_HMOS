@@ -1,0 +1,58 @@
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.h b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.h
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+@@ -88,6 +88,11 @@
+   nsTArray<FreeInputBuffer> mFreeInputs;
+   std::vector<uint8_t> mI420Y, mI420U, mI420V;
+   int mPixelFormat = 2;  // OH_AVPixelFormat reported by the decoder
++  // Presentation timing state for the output-frame duration. The first frame
++  // after Init/Flush uses the last known duration (initially 30 fps fallback).
++  int64_t mLastFramePts = 0;
++  int64_t mLastFrameDurationUs = 33333;
++  bool mHasLastFramePts = false;
+   // Fixed-capacity FIFO ring of decoded frames awaiting delivery. The previous
+   // queue dropped frames silently at 4 entries; keep a bounded ring but make
+   // eviction observable through counters/logging.
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+@@ -465,6 +465,7 @@
+     mFreeInputs.Clear();
+     mSampleQueue.clear();
+     mEOS = false;
++    mHasLastFramePts = false;
+     FrameRingClear();
+     mDecodePromise.RejectIfExists(
+         MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "flush"_ns), __func__);
+@@ -508,6 +509,7 @@
+   mFlushGeneration.fetch_add(1);
+   mFreeInputs.Clear();
+   mSampleQueue.clear();
++  mHasLastFramePts = false;
+   FrameRingClear();
+   mDecodePromise.RejectIfExists(
+       MediaResult(NS_ERROR_DOM_MEDIA_CANCELED, "shutdown"_ns), __func__);
+@@ -702,9 +704,22 @@
+     OHOSPtrTag("COPY_FAIL", this, 0, 0);
+     return;
+   }
++  // Derive duration from the previous output PTS instead of assuming 30 fps.
++  // For 60 fps YouTube streams this now yields ~16667 us per frame. Clamp
++  // discontinuities (seek/reorder) to the last known valid duration.
++  int64_t durationUs = mLastFrameDurationUs;
++  if (mHasLastFramePts) {
++    const int64_t delta = pts - mLastFramePts;
++    if (delta > 0 && delta <= 1000000) {
++      durationUs = delta;
++      mLastFrameDurationUs = delta;
++    }
++  }
++  mLastFramePts = pts;
++  mHasLastFramePts = true;
+   RefPtr<VideoData> video = VideoData::CreateFromImage(
+       gfx::IntSize(w, h), 0, media::TimeUnit::FromMicroseconds(pts),
+-      media::TimeUnit::FromMicroseconds(33333), image, true,
++      media::TimeUnit::FromMicroseconds(durationUs), image, true,
+       media::TimeUnit::FromMicroseconds(pts));
+   if (!video) {
+     return;

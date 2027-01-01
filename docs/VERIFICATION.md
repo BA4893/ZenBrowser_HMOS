@@ -2105,6 +2105,19 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Downstream frame-timing patch (unbuilt, 0.1.51 candidate)
+
+`engine/patches/zen-ohos-video-decoder-frame-timing-0.1.51.patch` (58 lines,
+SHA-256 92f8adfe30939e0534e8c05f1f18517550b4ee4281940e8e87b9c8496ca2c794)
+applies after the frame-ring and Drain/EOS patches. It adds mLastFramePts,
+mLastFrameDurationUs and mHasLastFramePts to OHOSVideoDecoder.h. DecodeFrame
+now computes duration from pts minus previous output PTS (positive and <=1s),
+falls back to the last valid duration for the first frame after Init/Flush, and
+uses that duration in VideoData::CreateFromImage. Flush and Shutdown clear the
+PTS continuity flag. Sequential dry-run of all three patches on the extracted
+Gecko 142 decoder files passed. **Not compiled or device-verified**; no new
+HAP/version was built.
+
 ## Downstream Drain/EOS patch (unbuilt, 0.1.51 candidate)
 
 `engine/patches/zen-ohos-video-decoder-drain-eos-0.1.51.patch` (90 lines,

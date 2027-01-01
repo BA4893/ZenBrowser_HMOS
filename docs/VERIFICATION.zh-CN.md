@@ -1664,6 +1664,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 下游帧时长补丁（未编译，0.1.51 候选）
+
+`engine/patches/zen-ohos-video-decoder-frame-timing-0.1.51.patch`（58 行，SHA-256 92f8adfe30939e0534e8c05f1f18517550b4ee4281940e8e87b9c8496ca2c794）在帧环与 Drain/EOS 补丁之后应用。新增 mLastFramePts、mLastFrameDurationUs、mHasLastFramePts；DecodeFrame 用当前与上一输出 PTS 差值（0<delta<=1s）计算时长，首帧/无效差值沿用上次时长（初始 33333us），并写入 VideoData::CreateFromImage；Flush/Shutdown 清除 PTS 连续性。三个补丁顺序 dry-run 通过；未编译、未真机验证，无新 HAP。
+
 ## 下游 Drain/EOS 补丁（未编译，0.1.51 候选）
 
 `engine/patches/zen-ohos-video-decoder-drain-eos-0.1.51.patch`（90 行，SHA-256 96593ddd35a3b7fc5e9ea30aeee624ab5d6c4464e34336cc1383f5cfd09f6694）在帧环形补丁之后应用。新增 mDrainPromise；Drain() 置 mEOS 并 TryPushInput() 后返回待决 promise，仅在输出回调收到 AVCODEC_BUFFER_FLAGS_EOS、ResolveFrames() 执行时 resolve；错误、Flush、Shutdown 时 reject。重复 Drain 共享 pending promise；无 codec 时直接返回队列帧。顺序应用帧环补丁后 patch -p1 --dry-run 通过；未编译、未真机验证，无新 HAP。
