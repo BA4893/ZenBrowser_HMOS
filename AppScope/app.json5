@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.appfactory.zenbrowser",
     "vendor": "Zen Browser community port",
-    "versionCode": 149,
-    "versionName": "0.1.49",
+    "versionCode": 150,
+    "versionName": "0.1.50",
     "icon": "$media:layered_image",
     "label": "$string:app_name"
   }

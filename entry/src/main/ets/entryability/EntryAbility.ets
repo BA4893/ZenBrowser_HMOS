@@ -572,6 +572,12 @@ export default class EntryAbility extends UIAbility {
 
 
     GeckoViewBoot.setBoolPref('media.ohos.hw_decode', !(AppStorage.get<boolean>('softDecode') === true));
+    // YouTube's adaptive player otherwise selects VP9/AV1, which this port
+    // decodes in software (OHOSDecoderModule only hardware-decodes H.264/HEVC).
+    // Prefer the H.264/AAC MP4 fallback for stable playback and quality/settings
+    // switches. This also applies to other sites; MP4 fallback is widely available.
+    GeckoViewBoot.setBoolPref('media.av1.enabled', false);
+    GeckoViewBoot.setBoolPref('media.webm.enabled', false);
           GeckoViewBoot.setBoolPref('ohos.menu.autotest', AppStorage.get<boolean>('menuAuto') === true);
           try {
             const codecs: string = GeckoEngine.codecProbe();
@@ -658,6 +664,8 @@ export default class EntryAbility extends UIAbility {
           'user_pref("dom.w3c_pointer_events.implicit_capture", true);\n' +
           'user_pref("ohos.menu.native_overlay", true);\n' +
           'user_pref("media.ohos.hw_decode", true);\n' +
+          'user_pref("media.av1.enabled", false);\n' +
+          'user_pref("media.webm.enabled", false);\n' +
           'user_pref("javascript.enabled", true);\n' +
           'user_pref("browser.cache.disk.capacity", 262144);\n' +
           'user_pref("browser.cache.disk.smart_size.enabled", false);\n' +

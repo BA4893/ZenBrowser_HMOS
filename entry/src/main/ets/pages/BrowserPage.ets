@@ -17,6 +17,7 @@ import { webview } from '@kit.ArkWeb';
 import { drm } from '@kit.DrmKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { KeyCode } from '@kit.InputKit';
+import { image } from '@kit.ImageKit';
 import { GeckoViewBoot } from 'gecko';
 import { SavedSession, SavedTab, SessionStore } from '../service/SessionStore';
 import { ZenSidebar, ZEN_SIDEBAR_WIDTH } from '../components/ZenSidebar';
@@ -88,6 +89,8 @@ struct BrowserPage {
   private lastFullscreenKeyAt: number = 0;
   @State private fullscreenNoticeVisible: boolean = false;
   private fullscreenNoticeTimer: number = -1;
+  private transparentCursor: image.PixelMap | undefined = undefined;
+  private cursorHidden: boolean = false;
   @StorageProp('geckoProgress') @Watch('onGeckoProgressChanged') geckoProgress: number = 0;
   private progressHideTimer: number = -1;
   @State private progressDisplay: number = 0;
@@ -219,10 +222,12 @@ struct BrowserPage {
       this.syncTabs();
     };
     this.bootstrap();
+    this.prepareTransparentCursor();
   }
 
   aboutToDisappear(): void {
     this.clearSidebarAutoCloseTimer();
+    this.restoreFullscreenCursor();
     this.clearFullscreenNoticeTimer();
     if (this.zoomApplyTimer >= 0) {
       clearTimeout(this.zoomApplyTimer);
@@ -692,6 +697,7 @@ struct BrowserPage {
     } else {
       this.clearFullscreenNoticeTimer();
       this.fullscreenNoticeVisible = false;
+      this.restoreFullscreenCursor();
     }
     this.applyFullscreenWindow(next);
   }
@@ -703,11 +709,50 @@ struct BrowserPage {
     }
   }
 
+  private async prepareTransparentCursor(): Promise<void> {
+    try {
+      const pixels: ArrayBuffer = new ArrayBuffer(16 * 16 * 4);
+      const options: image.InitializationOptions = {
+        editable: true,
+        pixelFormat: image.PixelMapFormat.RGBA_8888,
+        size: { width: 16, height: 16 }
+      };
+      this.transparentCursor = await image.createPixelMap(pixels, options);
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'transparent cursor creation failed');
+    }
+  }
+
+  private hideFullscreenCursor(): void {
+    if (!this.fullscreenUi || this.cursorHidden || this.transparentCursor === undefined) {
+      return;
+    }
+    try {
+      this.getUIContext().getCursorController().setCustomCursor(this.transparentCursor, 0, 0);
+      this.cursorHidden = true;
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'cursor hide failed: %{public}s', JSON.stringify(error));
+    }
+  }
+
+  private restoreFullscreenCursor(): void {
+    if (!this.cursorHidden) {
+      return;
+    }
+    this.cursorHidden = false;
+    try {
+      this.getUIContext().getCursorController().restoreDefault();
+    } catch (error) {
+      hilog.warn(DOMAIN, TAG, 'cursor restore failed: %{public}s', JSON.stringify(error));
+    }
+  }
+
   /** Show the exit hint briefly; mouse movement during fullscreen re-arms it. */
   private showFullscreenNotice(): void {
     if (!this.fullscreenUi) {
       return;
     }
+    this.restoreFullscreenCursor();
     if (!this.fullscreenNoticeVisible) {
       this.fullscreenNoticeVisible = true;
     }
@@ -715,6 +760,7 @@ struct BrowserPage {
     this.fullscreenNoticeTimer = setTimeout(() => {
       this.fullscreenNoticeTimer = -1;
       this.fullscreenNoticeVisible = false;
+      this.hideFullscreenCursor();
     }, 2600);
   }
 
