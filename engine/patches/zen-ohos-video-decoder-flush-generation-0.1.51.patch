@@ -1,0 +1,95 @@
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.h b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.h
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+@@ -93,6 +93,8 @@
+   int64_t mLastFramePts = 0;
+   int64_t mLastFrameDurationUs = 33333;
+   bool mHasLastFramePts = false;
++  // Set by Flush(); the first post-flush input buffer re-sends CSD before any sample.
++  bool mNeedCodecConfig = false;
+   // Fixed-capacity FIFO ring of decoded frames awaiting delivery. The previous
+   // queue dropped frames silently at 4 entries; keep a bounded ring but make
+   // eviction observable through counters/logging.
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+@@ -361,6 +361,37 @@
+                 (int)index, (void*)addr, (int)cap,
+                 (int)mFreeInputs.Length(), (int)mSampleQueue.size());
+       continue;
++    }
++    if (mNeedCodecConfig) {
++      mNeedCodecConfig = false;
++      if (mInfo.mCodecSpecificConfig && mInfo.mCodecSpecificConfig->Length() > 0) {
++        const size_t csdLen = mInfo.mCodecSpecificConfig->Length();
++        if (csdLen > (size_t)cap) {
++          OHOS_HLOG("post-flush CSD too large cap=%{public}d size=%{public}d", (int)cap, (int)csdLen);
++          mDecodePromise.RejectIfExists(
++              MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, "OHOS post-flush CSD too large"_ns),
++              __func__);
++          return false;
++        }
++        memcpy(addr, mInfo.mCodecSpecificConfig->Elements(), csdLen);
++        OH_AVCodecBufferAttr attr{};
++        attr.pts = 0;
++        attr.size = (int32_t)csdLen;
++        attr.offset = 0;
++        attr.flags = AVCODEC_BUFFER_FLAGS_CODEC_DATA;
++        gApi.bufSetAttr(buf, &attr);
++        OH_AVErrCode err = gApi.pushInput(mCodec, index);
++        if (err != AV_ERR_OK) {
++          OHOS_HLOG("push post-flush CSD FAILED rc=%{public}d", (int)err);
++          mDecodePromise.RejectIfExists(
++              MediaResult(NS_ERROR_DOM_MEDIA_FATAL_ERR, "OHOS post-flush CSD failed"_ns),
++              __func__);
++          return false;
++        }
++        OHOS_HLOG("push post-flush CSD size=%{public}d", (int)csdLen);
++        // Consumed a free input slot for CSD; continue with the next slot/sample.
++        continue;
++      }
+     }
+     if (!mSampleQueue.empty()) {
+       RefPtr<MediaRawData> sample = mSampleQueue.front();
+@@ -479,6 +510,11 @@
+         // OH_VideoDecoder_Start is required to return to Running and to have
+         // fresh input buffers reported again.
+         startErr = gApi.start(mCodec);
++        if (startErr == AV_ERR_OK) {
++          // OH_VideoDecoder_Flush clears cached SPS/PPS; pass CSD again on the
++          // first post-flush input slot before the next media sample.
++          mNeedCodecConfig = true;
++        }
+       }
+     }
+   }
+@@ -530,7 +566,13 @@
+ void OHOSVideoDecoder::OnNewOutputBuffer(OH_AVCodec* aCodec, uint32_t aIndex,
+                                          OH_AVBuffer* aBuffer, void* aUserData) {
+   auto* self = static_cast<OHOSVideoDecoder*>(aUserData);
+-  if (!self || self->mShuttingDown.load() || self->mFlushing.load() ||
++  if (!self) {
++    return;
++  }
++  // Capture generation before the first flushing check so a concurrent Flush
++  // that sets/clears mFlushing between the check and registration is caught.
++  const uint64_t gen = self->mFlushGeneration.load();
++  if (self->mShuttingDown.load() || self->mFlushing.load() ||
+       !self->mCodec || !aBuffer) {
+     return;
+   }
+@@ -542,7 +584,13 @@
+     }
+   } guard{self};
+   // Re-check after registering: Flush/Shutdown may have started in between.
+-  if (self->mShuttingDown.load() || self->mFlushing.load()) {
++  // A callback whose generation predates Flush() is stale even after the
++  // restarted codec has cleared mFlushing; do not touch its old handle.
++  if (self->mShuttingDown.load() || self->mFlushing.load() ||
++      gen != self->mFlushGeneration.load()) {
++    OHOS_HLOG("newOutput: dropped stale callback idx=%{public}d gen=%{public}llu cur=%{public}llu",
++              (int)aIndex, (unsigned long long)gen,
++              (unsigned long long)self->mFlushGeneration.load());
+     return;
+   }
+   OH_AVCodecBufferAttr attr{};

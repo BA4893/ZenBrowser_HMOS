@@ -2105,6 +2105,20 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Downstream flush-generation + CSD patch (unbuilt, 0.1.51 candidate)
+
+`engine/patches/zen-ohos-video-decoder-flush-generation-0.1.51.patch` (88 lines,
+SHA-256 1460fb0b27ad5bfa39e44d8b0eba0486ccfbca54c91a91d759b736fc855b1c19)
+applies after the frame-ring, Drain/EOS and frame-timing patches.
+OnNewOutputBuffer captures aGeneration before the initial mFlushing check,
+registers active callbacks, then re-checks generation (along with
+shutdown/flushing) and drops stale output callbacks without touching the old
+handle. Flush sets mNeedCodecConfig after a successful flush+start;
+TryPushInput sends mInfo.mCodecSpecificConfig via
+AVCODEC_BUFFER_FLAGS_CODEC_DATA before the next sample, continuing to the next
+free slot. The four patches apply in sequence with patch -p1 --dry-run passed.
+Not compiled or device-verified; no new HAP/version was produced.
+
 ## Downstream frame-timing patch (unbuilt, 0.1.51 candidate)
 
 `engine/patches/zen-ohos-video-decoder-frame-timing-0.1.51.patch` (58 lines,

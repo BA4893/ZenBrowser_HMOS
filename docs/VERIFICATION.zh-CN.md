@@ -1664,6 +1664,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 下游 Flush 代际与 CSD 重发补丁（未编译，0.1.51 候选）
+
+`engine/patches/zen-ohos-video-decoder-flush-generation-0.1.51.patch`（88 行，SHA-256 1460fb0b27ad5bfa39e44d8b0eba0486ccfbca54c91a91d759b736fc855b1c19）在帧环、Drain/EOS、帧时长补丁之后应用。OnNewOutputBuffer 在首次 mFlushing 检查前捕获代际，注册 active callback 后再检查代际/关闭/刷新，丢弃旧代输出回调。Flush+Start 成功后 mNeedCodecConfig=true，TryPushInput 在下一媒体样本前用 AVCODEC_BUFFER_FLAGS_CODEC_DATA 重发 mInfo.mCodecSpecificConfig，并继续使用下一个空闲 input slot。四个补丁顺序 patch -p1 --dry-run 通过；未编译、未真机验证，无新 HAP。
+
 ## 下游帧时长补丁（未编译，0.1.51 候选）
 
 `engine/patches/zen-ohos-video-decoder-frame-timing-0.1.51.patch`（58 行，SHA-256 92f8adfe30939e0534e8c05f1f18517550b4ee4281940e8e87b9c8496ca2c794）在帧环与 Drain/EOS 补丁之后应用。新增 mLastFramePts、mLastFrameDurationUs、mHasLastFramePts；DecodeFrame 用当前与上一输出 PTS 差值（0<delta<=1s）计算时长，首帧/无效差值沿用上次时长（初始 33333us），并写入 VideoData::CreateFromImage；Flush/Shutdown 清除 PTS 连续性。三个补丁顺序 dry-run 通过；未编译、未真机验证，无新 HAP。
