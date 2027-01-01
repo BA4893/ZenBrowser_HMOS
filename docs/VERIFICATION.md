@@ -2105,6 +2105,20 @@ Not device-verified:
   medium-weight glyphs match the intended 12–20vp scale, and that disabled, active, and
   private-mode colors remain legible.
 
+## Downstream Decode Promise semantics patch (unbuilt, 0.1.51 candidate)
+
+`engine/patches/zen-ohos-video-decoder-decode-promise-0.1.51.patch` (71 lines,
+SHA-256 9a5b78c8dc9e5fdb457936879ef084f90d8a1825bc2e8312acd3acc10040c21b)
+applies after the four prior decoder patches. It adds
+ResolveDecodePromiseIfReady(bool), centralizes OnNeedInputBuffer resolution,
+and calls it after FrameRingPush in DecodeFrame so real decoded output wakes a
+pending DecodePromise. Per the MediaDataDecoder contract an empty resolved
+list is still allowed only after the sample was actually accepted (the "needs
+more input" signal); a sample that could not be pushed keeps the promise
+pending. Flush/EOS resolution is unchanged. Sequential application of all five
+patches to the extracted Gecko 142 decoder files passed patch -p1 --dry-run.
+**Not compiled or device-verified**; no new HAP/version was produced.
+
 ## Downstream flush-generation + CSD patch (unbuilt, 0.1.51 candidate)
 
 `engine/patches/zen-ohos-video-decoder-flush-generation-0.1.51.patch` (88 lines,

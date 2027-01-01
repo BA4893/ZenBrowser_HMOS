@@ -1,0 +1,71 @@
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.h b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.h
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.h
+@@ -61,6 +61,9 @@
+   void DecodeFrame(const uint8_t* aFrame, int32_t w, int32_t h,
+                    int32_t stride, int32_t sliceH, int64_t pts);
+   void ResolveFrames();
++  // Requires mMutex; resolves a pending Decode only when frames exist, or when
++  // aAllowEmpty is true after an input buffer was actually accepted.
++  void ResolveDecodePromiseIfReady(bool aAllowEmpty);
+   void FrameRingPush(RefPtr<MediaData> aFrame);
+   void FrameRingClear();
+   DecodedData FrameRingTake();
+diff --git a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+--- a/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
++++ b/dom/media/platforms/ohos/OHOSVideoDecoder.cpp
+@@ -330,9 +330,11 @@
+   if (n % 60 == 0) { OHOS_HLOG("needInput #%{public}d idx=%{public}d", n, (int)aIndex); }
+   self->mFreeInputs.AppendElement(FreeInputBuffer{aIndex, aBuffer});
+   bool pushed = self->TryPushInput();
+-  if (pushed && !self->mDecodePromise.IsEmpty()) {
+-    DecodedData ready = self->FrameRingTake();
+-    self->mDecodePromise.ResolveIfExists(std::move(ready), __func__);
++  if (pushed) {
++    // A sample was accepted: resolving empty here is the MediaDataDecoder
++    // contract's "needs more input" signal (e.g. B-frame latency), not a
++    // synthetic success for an input that was never submitted.
++    self->ResolveDecodePromiseIfReady(true);
+   }
+ }
+ 
+@@ -453,9 +455,14 @@
+   bool pushed = TryPushInput();
+   if (pushed) {
+     DecodedData frames = FrameRingTake();
++    // The contract permits an empty decoded list only to request more input
++    // after this sample was actually accepted by the codec. Return available
++    // output first; otherwise this is the explicit "needs more input" signal.
++    OHOS_HLOG("decode accepted: frames=%{public}d", (int)frames.Length());
+     return DecodePromise::CreateAndResolve(std::move(frames), __func__);
+   }
+-  // 背压：样本尚未送进 codec，等 onNeedInputBuffer 推送后再 resolve
++  // No free input slot: hold the promise until output arrives or a later
++  // OnNeedInputBuffer accepts input. Both paths now resolve it explicitly.
+   return mDecodePromise.Ensure(__func__);
+ }
+ 
+@@ -774,6 +781,23 @@
+   }
+   MutexAutoLock lock(mMutex);
+   FrameRingPush(std::move(video));
++  // Previously a pending DecodePromise was only resolved from an input
++  // callback after another push. Decoded output itself must wake it, otherwise
++  // MSE can be left waiting for output while the decoder waits for input.
++  ResolveDecodePromiseIfReady(false);
++}
++
++void OHOSVideoDecoder::ResolveDecodePromiseIfReady(bool aAllowEmpty) {
++  if (mDecodePromise.IsEmpty()) {
++    return;
++  }
++  if (mFrameRingCount == 0 && !aAllowEmpty) {
++    return;
++  }
++  DecodedData frames = FrameRingTake();
++  OHOS_HLOG("decode promise resolve: frames=%{public}d allowEmpty=%{public}d",
++            (int)frames.Length(), aAllowEmpty ? 1 : 0);
++  mDecodePromise.ResolveIfExists(std::move(frames), __func__);
+ }
+ 
+ void OHOSVideoDecoder::ResolveFrames() {

@@ -1664,6 +1664,10 @@ codelinter -c code-linter.json5 -f default entry/src/main/ets
 - **触摸屏多点触控尚未验证**：尚未用真实手指验证多点触控画布/网页应用及原生路径的
   双指平移。
 
+## 下游 Decode Promise 语义补丁（未编译，0.1.51 候选）
+
+`engine/patches/zen-ohos-video-decoder-decode-promise-0.1.51.patch`（71 行，SHA-256 9a5b78c8dc9e5fdb457936879ef084f90d8a1825bc2e8312acd3acc10040c21b）在四个既有解码器补丁之后应用。新增 ResolveDecodePromiseIfReady(bool) 并集中 OnNeedInputBuffer 的决议逻辑；DecodeFrame 在 FrameRingPush 后调用它，使真实解码输出能唤醒 pending 的 DecodePromise。按 MediaDataDecoder 契约，只有样本确实被 codec 接收后才允许以空列表表示“需要更多输入”（B 帧延迟）；未推入的样本保持 pending。Flush/EOS 逻辑不变。五个补丁顺序 patch -p1 --dry-run 通过；未编译、未真机验证，无新 HAP。
+
 ## 下游 Flush 代际与 CSD 重发补丁（未编译，0.1.51 候选）
 
 `engine/patches/zen-ohos-video-decoder-flush-generation-0.1.51.patch`（88 行，SHA-256 1460fb0b27ad5bfa39e44d8b0eba0486ccfbca54c91a91d759b736fc855b1c19）在帧环、Drain/EOS、帧时长补丁之后应用。OnNewOutputBuffer 在首次 mFlushing 检查前捕获代际，注册 active callback 后再检查代际/关闭/刷新，丢弃旧代输出回调。Flush+Start 成功后 mNeedCodecConfig=true，TryPushInput 在下一媒体样本前用 AVCODEC_BUFFER_FLAGS_CODEC_DATA 重发 mInfo.mCodecSpecificConfig，并继续使用下一个空闲 input slot。四个补丁顺序 patch -p1 --dry-run 通过；未编译、未真机验证，无新 HAP。
