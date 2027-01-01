@@ -360,8 +360,16 @@ export default class EntryAbility extends UIAbility {
 
   private bootGecko(perf: boolean, nojit: boolean, overrideUrl: string, demo: boolean, menuTest: boolean, demo4k: boolean): void {
     try {
-      const moduleContext = this.context.createModuleContext('gecko');
-      const bytes = moduleContext.resourceManager.getRawFileContentSync('omni.ja');
+      // Gecko is now a HAR compiled into the entry HAP, so its rawfile is part
+      // of the entry module's resource table. Keep a fallback for older HSP
+      // builds where createModuleContext('gecko') is required.
+      let bytes: Uint8Array;
+      try {
+        const moduleContext = this.context.createModuleContext('gecko');
+        bytes = moduleContext.resourceManager.getRawFileContentSync('omni.ja');
+      } catch (moduleContextError) {
+        bytes = this.context.resourceManager.getRawFileContentSync('omni.ja');
+      }
       const dir = this.context.filesDir + '/gecko';
       if (!fs.accessSync(dir)) {
         fs.mkdirSync(dir);
