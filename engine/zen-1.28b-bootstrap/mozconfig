@@ -1,0 +1,17 @@
+# Zen Browser 1.28b / Firefox 162.0.2 initial OHOS cross-build config.
+# Source this shell snippet (or place these exports in the environment) before ./mach.
+# The NDK is expected at $OHOS_NDK_HOME (native/ inside the SDK root).
+export CC="$OHOS_NDK_HOME/llvm/bin/aarch64-unknown-linux-ohos-clang"
+export CXX="$OHOS_NDK_HOME/llvm/bin/aarch64-unknown-linux-ohos-clang++"
+export AR="$OHOS_NDK_HOME/llvm/bin/llvm-ar"
+export RANLIB="$OHOS_NDK_HOME/llvm/bin/llvm-ranlib"
+export LDFLAGS="--sysroot=$OHOS_NDK_HOME/sysroot"
+export CFLAGS="--sysroot=$OHOS_NDK_HOME/sysroot"
+export CXXFLAGS="--sysroot=$OHOS_NDK_HOME/sysroot"
+
+ac_add_options --target=aarch64-unknown-linux-ohos
+ac_add_options --enable-application=browser
+ac_add_options --disable-updater
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+ac_add_options --without-wasm-sandboxed-libraries
