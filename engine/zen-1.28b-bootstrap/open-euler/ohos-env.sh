@@ -1,7 +1,14 @@
 #!/bin/sh
 # Run: . /path/to/.build/ohos-ndk/harmony-musl/ohos-env.sh
-HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# When sourced, $0 is the shell (bash), so resolve the script's own path.
+if [ -n "${BASH_SOURCE:-}" ]; then
+  _ohos_env_src="${BASH_SOURCE[0]}"
+else
+  _ohos_env_src="$0"
+fi
+HERE=$(CDPATH= cd -- "$(dirname -- "$_ohos_env_src")" && pwd)
 BASE=$(CDPATH= cd -- "$HERE/../native" && pwd)
+unset _ohos_env_src
 export OHOS_NDK_HOME="$BASE"
 export CC="$HERE/clang-ohos"
 export CXX="$HERE/clang++-ohos"
