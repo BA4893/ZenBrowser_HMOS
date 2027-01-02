@@ -99,3 +99,44 @@ widget/chrome patches until a clean configuration is verified.
 (`REMOTE_DISCOVERY_FAILED`), and no Linux filesystem is mounted at `/mnt`.
 Therefore the Docker image and a real Gecko `mach build` were not run. The image,
 mozconfig and host instructions above are ready for the x86_64 Linux host.
+
+## Fusion Development Engine (openEuler 24.03, aarch64) — live findings
+
+The HarmonyOS-hosted NDK clang is an **OHOS-musl** ELF (`interpreters:
+/lib/ld-musl-aarch64.so.1`, NEEDED libc.so). It is not a glibc Linux-hosted toolchain.
+The local SDK's aarch64 clang also cannot run in an x86_64 container. If using the
+Fusion Development Engine VM (also aarch64), the VM's older musl loader reports
+`mallinfo2` and `arc4random` relocation errors for the NDK binaries.
+
+Workaround used and verified (`clang --version` and `clang++ --version`) in the
+Fusion VM: copy the device's HarmonyOS musl loader/libc alongside the shared NDK
+and invoke clang through that loader. The shared local copies live at
+`.build/ohos-ndk/harmony-musl/`:
+
+- `ld-musl-aarch64.so.1` and `libc.so` (from the device's `/lib` and `/system/lib64`)
+- `clang-ohos`, `clang++-ohos`, `ld.lld-ohos`, `llvm-ar-ohos`, `llvm-ranlib-ohos`,
+  `llvm-nm-ohos`, `llvm-objcopy-ohos`, `llvm-objdump-ohos`, `llvm-strip-ohos`,
+  `llvm-readelf-ohos`, and `ohos-env.sh` (text copies in `open-euler/` here).
+
+Inside the openEuler VM:
+
+```bash
+ND=/mnt/linux_share/storage/Users/currentUser/Documents/DevEcoStudioProjects/ZenBrowser/.build/ohos-ndk
+. "$ND/harmony-musl/ohos-env.sh"
+$CC --version
+$CXX --version
+```
+
+`ohos-env.sh` exports CC/CXX/AR/RANLIB/LD and tool paths to the wrappers; the clang
+wrappers also pass `--ld-path=.../ld.lld-ohos` so sub-invoked linking uses the musl
+loader. Do NOT call `native/llvm/bin/aarch64-unknown-linux-ohos-clang` directly in
+openEuler.
+
+The Fusion VM at the time of testing reported `uname -m` = `aarch64`, `nproc` = 4,
+`free -h` = 3.8GiB total (3.3GiB available), and `command -v docker` empty. Raise
+the VM memory in System console before any Gecko build; 3.8GB is not enough.
+
+Vanilla Zen 1.28b / Firefox 162 does not contain an `ohos` target in its build
+configuration yet. Once the toolchain configure stage is reached, expect
+`--target=aarch64-unknown-linux-ohos` to fail until the OHOS build-system and
+widget/ohos patches are ported from Fenwing's Gecko 142 series.

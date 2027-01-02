@@ -1,0 +1,12 @@
+#!/bin/sh
+# Launch the OHOS-hosted clang with its matching HarmonyOS musl loader/libc.
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+BASE=$(CDPATH= cd -- "$HERE/../native" && pwd)
+exec "$HERE/ld-musl-aarch64.so.1" \
+  --library-path "$HERE:$BASE/llvm/lib" \
+  "$BASE/llvm/bin/clang" \
+  -target aarch64-linux-ohos \
+  --sysroot="$BASE/sysroot" \
+  -D__MUSL__ \
+  --ld-path="$HERE/ld.lld-ohos" \
+  "$@"

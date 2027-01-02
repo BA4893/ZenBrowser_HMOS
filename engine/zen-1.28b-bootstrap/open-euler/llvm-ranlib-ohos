@@ -1,0 +1,4 @@
+#!/bin/sh
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+BASE=$(CDPATH= cd -- "$HERE/../native" && pwd)
+exec "$HERE/ld-musl-aarch64.so.1" --library-path "$HERE:$BASE/llvm/lib" "$BASE/llvm/bin/llvm-ranlib" "$@"
