@@ -150,3 +150,18 @@ Vanilla Zen 1.28b / Firefox 162 does not contain an `ohos` target in its build
 configuration yet. Once the toolchain configure stage is reached, expect
 `--target=aarch64-unknown-linux-ohos` to fail until the OHOS build-system and
 widget/ohos patches are ported from Fenwing's Gecko 142 series.
+
+### One-command openEuler toolchain probe
+
+After the shared directory is visible in the VM, run a single command to test
+compile+link (avoids multiline paste mistakes):
+
+```bash
+bash /mnt/linux_share/storage/Users/currentUser/Documents/DevEcoStudioProjects/ZenBrowser/.build/ohos-ndk/harmony-musl/probe-ohos.sh
+```
+
+The script sources `ohos-env.sh`, prints CC/CXX/LD, compiles `/tmp/ohos_probe.c`,
+links `/tmp/ohos_probe`, lists it and prints `PROBE_OK`. The clang wrappers use
+`-fintegrated-cc1` because otherwise clang re-execs `/proc/self/exe` (the musl loader)
+for its `-cc1` child and fails with "cannot load -cc1". The wrappers also pass
+`--ld-path="$HERE/ld.lld-ohos"` so linker calls go through the musl wrapper.
