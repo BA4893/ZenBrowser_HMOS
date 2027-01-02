@@ -27,7 +27,12 @@ npm run init
 
 ## Linux build container
 
-Build the image on an **x86_64 Linux host** (not on the HarmonyOS device):
+The local device NDK is an **AArch64 Linux/OHOS-musl** host toolchain. To use it, the
+Linux host must also be AArch64 (the Fusion Development Engine openEuler VM is).
+An x86_64 Docker host needs a separately downloaded x86_64 HarmonyOS/OpenHarmony
+SDK; the device-copied NDK cannot execute there.
+
+Build the image on a supported Linux host (not on the HarmonyOS device):
 
 ```bash
 docker build -t zen-ohos-builder engine/zen-1.28b-bootstrap
@@ -62,13 +67,18 @@ $AR --version
 The source tree may take 4–6 hours or more to compile. Do not add the OHOS
 widget/chrome patches until a clean configuration is verified.
 
-## Known blockers in this workspace
+## Bootstrap blockers observed in this workspace
 
-- Docker is not available on the HarmonyOS device (`docker: command not found`).
-- No Linux/WSL host is mounted (no `/mnt/wsl`, no Remote Host registered).
-- The device has 31 GB RAM (the recommended build host has 64 GB).
-- The Zen source archive can be downloaded/extracted for inspection here, but
-  `libxul` cannot be cross-compiled on this device without a Linux build host.
+- The HarmonyOS device itself has no Docker; Docker exists only inside the
+  separately turned-on Fusion Development Engine VM if installed there.
+- The Fusion VM has an openEuler 24.03 aarch64 environment and sees the shared
+  directory, but as initially configured it has only **3.8 GiB RAM / 4 CPU** and
+  no Docker. RAM must be raised before a Gecko build can be attempted.
+- The device NDK is built for OHOS musl, not glibc or x86_64; the openEuler
+  wrapper runtime in `open-euler/` is needed to execute its clang tools.
+- Vanilla Zen 1.28b/Firefox 162 has no `ohos` target in its configure code yet;
+  the Fenwing OHOS build-system/widget patches still need to be ported.
+- No `libxul` has been compiled yet.
 
 ## Target decisions
 
