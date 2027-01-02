@@ -1,5 +1,6 @@
 {
   "src": [
+    "pages/DonatePage",
     "pages/BrowserPage",
     "pages/GeckoPopupPage",
     "pages/WebLoginPopupPage",

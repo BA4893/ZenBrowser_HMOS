@@ -1,7 +1,7 @@
 # 验证记录
 
 日期：2026-12-26（UTC，Europe/London 会话时区）
-目标：Zen Browser for HarmonyOS，版本 `0.1.53`，bundle `com.appfactory.zenbrowser`。
+目标：Zen Browser for HarmonyOS，版本 `0.1.54`，bundle `com.appfactory.zenbrowser`。
 
 ## 结论
 
@@ -11,7 +11,7 @@
   和版本元数据已检查；编译产物中包含 F11、轴事件层、捏合桥与缩放权限 pref 代码。
   CodeLinter 0 个错误。
 - **已有真机记录（上一版本）**：用户提供了 0.1.0 在 HarmonyOS PC 上运行的截图
-  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.53
+  （起始页、边栏、工具栏和标签列表可见）。该版本界面为中文。尚未收到 0.1.1 至 0.1.54
   的真机运行记录。
 - **0.1.4 的改动**：触控板/滚轮轴事件的处理位置从 XComponent 本身移到透明、
   命中测试透明的 ArkUI 浮层。华为文档说明，带 `libraryname` 的 XComponent 的 JS 通用
@@ -187,6 +187,7 @@
 - **0.1.50 的改动**：YouTube 的 H.264/AAC 兼容 prefs 与全屏指针空闲隐藏。
 - **0.1.51 的改动**：FaultLog 的 glean.dispatche 崩溃线程 → 禁用 Glean/FOG；撤回 0.1.50 的 WebM/AV1 限制。
 - **0.1.52 的改动**：entry/ohosTest/gecko 的 deviceTypes 仅保留 2in1，移除 tablet。
+- **0.1.54 的改动**：侧栏新增 AppFactory 捐赠心形图标，打开 ArkWeb DonatePage（buymeacoffee.com/appfactorystudio）。
 - **0.1.53 的改动**：gecko 转为 HAR 合并进 entry HAP，单 HAP 安装不再缺 HSP。
 - **0.1.53 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco
   签名材料，因此本次验证产物是未签名包。浮层能否收到裸双指触摸、触屏和触控板的合成

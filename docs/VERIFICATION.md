@@ -1,7 +1,7 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.53`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.54`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
@@ -234,7 +234,8 @@ Target: Zen Browser for HarmonyOS, version `0.1.53`, bundle `com.appfactory.zenb
 - **Changed in 0.1.51:** Glean/FOG telemetry disabled to address cppcrash thread; reverted codec restrictions. See below.
 - **Changed in 0.1.52:** manifest device types narrowed to 2in1 only. See below.
 - **Changed in 0.1.53:** gecko converted to HAR and merged into a single self-contained HAP. See below.
-- **Not verified for 0.1.53:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.54:** AppFactory donation heart action + dedicated ArkWeb DonatePage. See below.
+- **Not verified for 0.1.54:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -2193,6 +2194,24 @@ under the existing locks. `patch -p1 --dry-run` passed against files extracted
 from the baseline patch. **Not compiled**: no Gecko source/build host in this
 workspace; no new HAP or version was built. This is a bounded-ring mitigation,
 not true backpressure and not a proven fix for the YouTube stall.
+
+## AppFactory donation icon and webview (0.1.54)
+
+A heart action was added to the ZenSidebar footer dock (after Settings). Its warm
+orange symbol opens `pages/DonatePage`, a dedicated ArkWeb `Web` page at
+https://buymeacoffee.com/appfactorystudio. The page has an in-app back control
+(web history first, then router back), Reload, a loading progress bar, main-frame
+error state with Retry, JavaScript/DOM storage enabled, file access off, and a
+desktop Chrome UA. The footer action is localized (`Donate to AppFactory` /
+`支持 AppFactory`); the new page is registered in main_pages.json and its app
+icon resource is `appfactory_donate.png`. The footer Row gap was reduced from 2
+to 1 so the extra 32-wide button fits the 280-wide sidebar. Build:
+`BUILD SUCCESSFUL in 32 s 96 ms`; 43 tasks; CodeLinter exit 0, 30 warnings.
+HAP 0.1.54/154, 303,191,933 bytes, SHA-256
+`71d67a786f74a9e18f5c7dd5d82a3f3384f041eb82182abca403381df0fab95c`;
+module deps [], deviceTypes ["2in1"]; HAP contains DonatePage URL strings and
+appfactory_donate.png. Not device-verified: heart placement, ArkWeb page load,
+back/reload/error states, localization. No hdc/Computer Use.
 
 ## Single-HAP install for Qmart (0.1.53)
 

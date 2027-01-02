@@ -64,6 +64,8 @@ export struct ZenSidebar {
   };
   onOpenPanel: (panel: string) => void = () => {
   };
+  onOpenDonate: () => void = () => {
+  };
   onToggleCompact: () => void = () => {
   };
   onTogglePrivate: () => void = () => {
@@ -284,6 +286,28 @@ export struct ZenSidebar {
     .borderRadius(9)
     .onClick(() => {
       action();
+    })
+  }
+
+  @Builder
+  donateAction() {
+    Button() {
+      SymbolGlyph($r('sys.symbol.heart'))
+        .fontSize(16)
+        .fontColor(['#FFAE84'])
+        .fontWeight(FontWeight.Medium)
+    }
+    .accessibilityText(uiText('Donate to AppFactory', '支持 AppFactory'))
+    .width(32)
+    .height(30)
+    .padding(0)
+    .backgroundColor(Color.Transparent)
+    .borderRadius(9)
+    .onClick(() => {
+      this.onOpenDonate();
+      if (this.compactOverlay) {
+        this.onCloseOverlay();
+      }
     })
   }
 
@@ -631,12 +655,13 @@ export struct ZenSidebar {
             .color(COLOR_LINE)
             .margin({ bottom: 2 })
 
-          Row({ space: 2 }) {
+          Row({ space: 1 }) {
             this.panelItem($r('sys.symbol.bookmark'), uiText('Bookmarks', '书签'), 'bookmarks')
             this.panelItem($r('sys.symbol.clock'), uiText('History', '历史'), 'history')
             this.panelItem($r('sys.symbol.download'), uiText('Downloads', '下载'), 'downloads')
             this.panelItem($r('sys.symbol.star'), uiText('Zen features', 'Zen 功能'), 'zen')
             this.panelItem($r('sys.symbol.gearshape'), uiText('Settings', '设置'), 'settings')
+            this.donateAction()
             Blank()
             this.footerAction($r('sys.symbol.magnifyingglass'),
               this.findVisible ? uiText('Close find in page', '关闭页面内查找') : uiText('Find in page', '页面内查找'), this.findVisible, () => {

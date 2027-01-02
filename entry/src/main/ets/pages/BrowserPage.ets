@@ -902,6 +902,17 @@ struct BrowserPage {
     return false;
   }
 
+  /** Opens the AppFactory Buy Me a Coffee page in a dedicated ArkWeb view. */
+  private openAppFactoryDonate(): void {
+    this.activePanel = PANEL_NONE;
+    const options: router.RouterOptions = { url: 'pages/DonatePage' };
+    try {
+      this.getUIContext().getRouter().pushUrl(options);
+    } catch (error) {
+      this.statusMessage = 'Could not open the AppFactory support page.';
+    }
+  }
+
   private openWidevinePlayer(): void {
     this.activePanel = PANEL_NONE;
     const options: router.RouterOptions = { url: 'pages/WidevinePlayerPage' };
@@ -3790,6 +3801,9 @@ struct BrowserPage {
             },
             onOpenPanel: (panel: string) => {
               this.openPanel(panel);
+            },
+            onOpenDonate: () => {
+              this.openAppFactoryDonate();
             },
             onToggleCompact: () => {
               this.toggleCompactMode();
