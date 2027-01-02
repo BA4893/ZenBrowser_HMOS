@@ -23,3 +23,5 @@ export READELF="$HERE/llvm-readelf-ohos"
 export CFLAGS="--sysroot=$BASE/sysroot"
 export CXXFLAGS="--sysroot=$BASE/sysroot"
 export LDFLAGS="--sysroot=$BASE/sysroot"
+
+export LD_LIBRARY_PATH="$HERE:$BASE/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

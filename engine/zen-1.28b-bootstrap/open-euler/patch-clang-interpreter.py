@@ -40,8 +40,29 @@ def main():
     if len(sys.argv) != 2:
         raise SystemExit("usage: patch-clang-interpreter.py <native-dir>")
     bindir = Path(sys.argv[1]) / "llvm" / "bin"
-    for name in ("clang", "clang++"):
-        patch(bindir / name)
+    patched = 0
+    for p in bindir.rglob("*"):
+        if not p.is_file() or p.is_symlink():
+            continue
+        with p.open("rb") as f:
+            hdr = f.read(4096)
+        if hdr[:4] != b"\x7fELF" or hdr[4] != 2:
+            continue
+        # Skip ELF files with no PT_INTERP (objects, .so, etc.).
+        phoff = struct.unpack_from("<Q", hdr, 32)[0]
+        entsz = struct.unpack_from("<H", hdr, 54)[0]
+        nph = struct.unpack_from("<H", hdr, 56)[0]
+        interp = None
+        for i in range(nph):
+            pt, _, off, _, _, fs, _, _ = struct.unpack_from("<IIQQQQQQ", hdr, phoff + i * entsz)
+            if pt == 3:
+                interp = (off, fs)
+                break
+        if interp is None:
+            continue
+        patch(p)
+        patched += 1
+    print(f"processed {patched} ELF executables in {bindir}")
 
 if __name__ == "__main__":
     main()

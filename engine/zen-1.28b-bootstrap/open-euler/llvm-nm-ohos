@@ -1,4 +1,6 @@
 #!/bin/sh
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BASE=$(CDPATH= cd -- "$HERE/../native" && pwd)
-exec "$HERE/ld-musl-aarch64.so.1" --library-path "$HERE:$BASE/llvm/lib" "$BASE/llvm/bin/llvm-nm" "$@"
+if [ ! -x /tmp/ohos-ld.so ]; then cp "$HERE/ld-musl-aarch64.so.1" /tmp/ohos-ld.so; chmod 755 /tmp/ohos-ld.so; fi
+export LD_LIBRARY_PATH="$HERE:$BASE/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$BASE/llvm/bin/llvm-nm" "$@"
