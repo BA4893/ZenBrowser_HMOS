@@ -165,3 +165,26 @@ links `/tmp/ohos_probe`, lists it and prints `PROBE_OK`. The clang wrappers use
 `-fintegrated-cc1` because otherwise clang re-execs `/proc/self/exe` (the musl loader)
 for its `-cc1` child and fails with "cannot load -cc1". The wrappers also pass
 `--ld-path="$HERE/ld.lld-ohos"` so linker calls go through the musl wrapper.
+
+### Why the copied clang ELF interpreter is patched
+
+Clang normally spawns a `-cc1` child via its main executable. When clang is run by
+explicitly invoking `ld-musl-aarch64.so.1`, `/proc/self/exe` is the loader, so the
+`-cc1` child tries to load `-cc1` as a binary and fails. `-fintegrated-cc1` does not
+help for compile+link invocations because clang 15 disables integrated cc1 when a
+compilation has more than one job.
+
+Fix used on the shared copy only (original under /data/service remains untouched):
+
+1. Change the ELF PT_INTERP of `.build/ohos-ndk/native/llvm/bin/{clang,clang++}`
+   from `/lib/ld-musl-aarch64.so.1` to `/tmp/ohos-ld.so` (fits the 25-byte slot).
+   `patch-clang-interpreter.py` performs this patch. Backups of the unmodified
+   shared copies are `.build/ohos-ndk/original-clang{,++}`.
+2. `clang-ohos` / `clang++-ohos` copy the matching musl loader to `/tmp/ohos-ld.so`
+   (if missing), export `LD_LIBRARY_PATH=<harmony-musl>:<native/llvm/lib>`, then
+   exec the patched clang directly. Thus `/proc/self/exe` is clang, cc1 respawns
+   normally, and clang passes `--ld-path=ld.lld-ohos` for linking.
+3. The other LLVM tools (ar, ranlib, lld, nm, objcopy, ...) still use the explicit
+   musl loader wrapper and do not spawn a `-cc1` child.
+
+Retry the probe after re-sourcing the env (the probe script does it automatically).

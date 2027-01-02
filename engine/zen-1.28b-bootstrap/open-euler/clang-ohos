@@ -1,13 +1,17 @@
 #!/bin/sh
-# Launch the OHOS-hosted clang with its matching HarmonyOS musl loader/libc.
+# Launch the OHOS-hosted clang without invoking the loader as the main executable.
+# The copied native/llvm/bin/clang has its PT_INTERP patched to /tmp/ohos-ld.so.
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 BASE=$(CDPATH= cd -- "$HERE/../native" && pwd)
-exec "$HERE/ld-musl-aarch64.so.1" \
-  --library-path "$HERE:$BASE/llvm/lib" \
-  "$BASE/llvm/bin/clang" \
-  -target aarch64-linux-ohos \
+if [ ! -x /tmp/ohos-ld.so ]; then
+  cp "$HERE/ld-musl-aarch64.so.1" /tmp/ohos-ld.so
+  chmod 755 /tmp/ohos-ld.so
+fi
+LD_LIBRARY_PATH="$HERE:$BASE/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH
+exec "$BASE/llvm/bin/clang" \
+  --target=aarch64-linux-ohos \
   --sysroot="$BASE/sysroot" \
   -D__MUSL__ \
   --ld-path="$HERE/ld.lld-ohos" \
-  -fintegrated-cc1 \
   "$@"
