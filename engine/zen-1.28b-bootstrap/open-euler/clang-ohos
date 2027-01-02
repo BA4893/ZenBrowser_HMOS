@@ -9,4 +9,5 @@ exec "$HERE/ld-musl-aarch64.so.1" \
   --sysroot="$BASE/sysroot" \
   -D__MUSL__ \
   --ld-path="$HERE/ld.lld-ohos" \
+  -fintegrated-cc1 \
   "$@"
