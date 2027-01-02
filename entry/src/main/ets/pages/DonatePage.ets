@@ -130,7 +130,6 @@ struct DonatePage {
             .fontColor('#8FAA9E')
         }
         .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
 
         Button() {
           SymbolGlyph($r('sys.symbol.arrow_clockwise'))
@@ -144,6 +143,7 @@ struct DonatePage {
         .padding(0)
         .backgroundColor('#18251F')
         .borderRadius(10)
+        .margin({ left: 10 })
         .onClick(() => {
           this.reloadPage();
         })

@@ -187,6 +187,7 @@
 - **0.1.50 的改动**：YouTube 的 H.264/AAC 兼容 prefs 与全屏指针空闲隐藏。
 - **0.1.51 的改动**：FaultLog 的 glean.dispatche 崩溃线程 → 禁用 Glean/FOG；撤回 0.1.50 的 WebM/AV1 限制。
 - **0.1.52 的改动**：entry/ohosTest/gecko 的 deviceTypes 仅保留 2in1，移除 tablet。
+- **0.1.55 的改动**：DonatePage 刷新按钮从最右侧移到 AppFactory 标题/URL 旁，远离窗口控制按钮。
 - **0.1.54 的改动**：侧栏新增 AppFactory 捐赠心形图标，打开 ArkWeb DonatePage（buymeacoffee.com/appfactorystudio）。
 - **0.1.53 的改动**：gecko 转为 HAR 合并进 entry HAP，单 HAP 安装不再缺 HSP。
 - **0.1.53 尚未验证**：带签名的构建、安装以及真机运行。构建沙箱内无法读取本机 DevEco

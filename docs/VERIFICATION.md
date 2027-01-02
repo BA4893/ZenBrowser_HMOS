@@ -1,7 +1,7 @@
 # Verification record
 
 Date: 2026-12-26 (UTC; session timezone Europe/London)
-Target: Zen Browser for HarmonyOS, version `0.1.54`, bundle `com.appfactory.zenbrowser`.
+Target: Zen Browser for HarmonyOS, version `0.1.55`, bundle `com.appfactory.zenbrowser`.
 
 ## Summary
 
@@ -234,8 +234,8 @@ Target: Zen Browser for HarmonyOS, version `0.1.54`, bundle `com.appfactory.zenb
 - **Changed in 0.1.51:** Glean/FOG telemetry disabled to address cppcrash thread; reverted codec restrictions. See below.
 - **Changed in 0.1.52:** manifest device types narrowed to 2in1 only. See below.
 - **Changed in 0.1.53:** gecko converted to HAR and merged into a single self-contained HAP. See below.
-- **Changed in 0.1.54:** AppFactory donation heart action + dedicated ArkWeb DonatePage. See below.
-- **Not verified for 0.1.54:** a signed build, installation, and a device run. The local
+- **Changed in 0.1.55:** DonatePage reload button moved beside the title block, away from the window controls. See below.
+- **Not verified for 0.1.55:** a signed build, installation, and a device run. The local
   DevEco signing credentials could not be read by the build sandbox, so verification
   artifacts are unsigned. Whether the transparent window actually composites the
   desktop, whether the blur-free translucent tints stay legible over bright and dark
@@ -2194,6 +2194,21 @@ under the existing locks. `patch -p1 --dry-run` passed against files extracted
 from the baseline patch. **Not compiled**: no Gecko source/build host in this
 workspace; no new HAP or version was built. This is a bounded-ring mitigation,
 not true backpressure and not a proven fix for the YouTube stall.
+
+## DonatePage reload placement (0.1.55)
+
+The user reported the refresh button on DonatePage sat at the far-right edge next
+to the Windows framework title-bar controls. In the header Row, the title/URL
+Column's `.layoutWeight(1)` was removed so the Row no longer pushes the reload
+button to the right edge, and the reload button gained `.margin({ left: 10 })`
+to sit just after the AppFactory title/URL block. No behavior, URL, or page
+logic changed. Build: `BUILD SUCCESSFUL in 23 s 122 ms`, 43 tasks, 0 failed.
+HAP 0.1.55/155, 303,191,978 bytes, SHA-256
+`a08dfba72ab86cab5e590d3a32ac0e180e99b415703dd0abd29e2c64879bc25b`;
+module deps [], deviceTypes ["2in1"]. CodeLinter rerun was blocked by a local
+`nodecli` libnode resolution error after build, so only the build is verified
+for this layout-only revision. Not device-verified: actual button placement
+next to title and distance from title-bar controls.
 
 ## AppFactory donation icon and webview (0.1.54)
 
